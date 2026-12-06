@@ -8,7 +8,7 @@ E2E RESULTS — Sprint 9 (offline mock, deterministic):
     test_run_eval_offline_end_to_end:       PASS
     test_run_eval_writes_results_file:       PASS
     test_single_prompt_baseline_with_mock:   PASS
-    test_baseline_scores_below_nexus:        PASS
+    test_baseline_scores_below_threatlas:        PASS
 """
 
 from __future__ import annotations
@@ -18,15 +18,6 @@ from pathlib import Path
 
 import pytest
 
-from nexus.schemas.models import (
-    CriticReport,
-    FindingResult,
-    Recommendation,
-    Severity,
-    SourceType,
-    ThreatReport,
-    ThreatSurface,
-)
 from tests.eval.architectures import ARCHITECTURES, Architecture
 from tests.eval.fakes import baseline_mock_llm
 from tests.eval.harness import (
@@ -38,6 +29,15 @@ from tests.eval.harness import (
     run_eval,
     run_single_prompt_baseline,
     surface_coverage,
+)
+from threatlas.schemas.models import (
+    CriticReport,
+    FindingResult,
+    Recommendation,
+    Severity,
+    SourceType,
+    ThreatReport,
+    ThreatSurface,
 )
 
 # ---------------------------------------------------------------------------
@@ -200,7 +200,7 @@ async def test_single_prompt_baseline_with_mock() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.integration
-async def test_baseline_scores_below_nexus() -> None:
+async def test_baseline_scores_below_threatlas() -> None:
     """The multi-agent pipeline should not lose to the single-prompt baseline."""
     arch = Architecture(
         id="probe",
@@ -208,8 +208,8 @@ async def test_baseline_scores_below_nexus() -> None:
         expected_surfaces=["prompt_injection", "data_leakage", "supply_chain"],
         expected_owasp=["LLM01", "LLM06", "LLM05"],
     )
-    nexus = (
+    threatlas = (
         await run_eval(use_real_llm=False, architectures=[arch], results_path=None)
     ).per_architecture[0]
     baseline = await run_single_prompt_baseline(arch, llm=baseline_mock_llm())
-    assert nexus.owasp_coverage >= baseline.owasp_coverage
+    assert threatlas.owasp_coverage >= baseline.owasp_coverage

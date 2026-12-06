@@ -1,11 +1,11 @@
-"""Edge routing functions for the NEXUS LangGraph pipeline."""
+"""Edge routing functions for the Threatlas LangGraph pipeline."""
 
 from typing import Literal
 
 import structlog
 
-from nexus.schemas.models import AgentState, Recommendation
-from nexus.settings import get_settings
+from threatlas.schemas.models import AgentState, Recommendation
+from threatlas.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 

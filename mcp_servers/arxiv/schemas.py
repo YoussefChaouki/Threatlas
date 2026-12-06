@@ -1,8 +1,8 @@
 """Pydantic schemas exposed by the arXiv MCP server.
 
-These mirror nexus.schemas.models but are duplicated here so the MCP
+These mirror threatlas.schemas.models but are duplicated here so the MCP
 server can ship as a standalone package with no dependency on the
-NEXUS application code.
+Threatlas application code.
 """
 
 from pydantic import BaseModel

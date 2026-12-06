@@ -1,4 +1,4 @@
-# nexus-mcp-atlas
+# threatlas-mcp-atlas
 
 MITRE ATLAS MCP server. Exposes 3 stdio tools backed by a local STIX 2.1
 bundle and an in-memory cosine-similarity index over OpenAI

@@ -1,4 +1,4 @@
-"""Streaming wrapper around the NEXUS LangGraph pipeline.
+"""Streaming wrapper around the Threatlas LangGraph pipeline.
 
 :func:`stream_pipeline_events` runs ``build_graph()`` in streaming mode
 and yields one :class:`AgentEvent` per node transition. The FastAPI SSE
@@ -20,8 +20,8 @@ from uuid import uuid4
 import structlog
 from langchain_core.messages import HumanMessage
 
-from nexus.graph.graph import build_graph
-from nexus.schemas.models import AgentEvent, AgentState
+from threatlas.graph.graph import build_graph
+from threatlas.schemas.models import AgentEvent, AgentState
 
 logger = structlog.get_logger(__name__)
 
@@ -29,7 +29,7 @@ logger = structlog.get_logger(__name__)
 def _seed_state(target_description: str, session_id: str) -> AgentState:
     """Return the initial AgentState for a fresh pipeline run.
 
-    Kept in lock-step with :func:`nexus.graph.graph.run_pipeline` so
+    Kept in lock-step with :func:`threatlas.graph.graph.run_pipeline` so
     streaming and non-streaming entry points yield the same trace
     shape in Langfuse and the same end-state shape in Redis.
     """

@@ -1,6 +1,6 @@
 """Researcher agent — fans out MCP calls to populate ``state['findings']``.
 
-Per :class:`nexus.schemas.models.ResearchTask`, the agent calls all three
+Per :class:`threatlas.schemas.models.ResearchTask`, the agent calls all three
 MCP servers (arXiv, NVD, ATLAS) in parallel via :class:`MCPClient`,
 parses the JSON responses into :class:`FindingResult` objects, scores
 their relevance with a (mockable) LLM call, deduplicates by identifier,
@@ -19,17 +19,17 @@ from collections import Counter
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
-from nexus.agents.base import AgentBase
-from nexus.exceptions import AgentError, MCPClientError
-from nexus.mcp import MCPClient
-from nexus.observability.langfuse import start_span
-from nexus.schemas.models import (
+from threatlas.agents.base import AgentBase
+from threatlas.exceptions import AgentError, MCPClientError
+from threatlas.mcp import MCPClient
+from threatlas.observability.langfuse import start_span
+from threatlas.schemas.models import (
     AgentState,
     FindingResult,
     ResearchTask,
     SourceType,
 )
-from nexus.settings import get_settings
+from threatlas.settings import get_settings
 
 ScoringFn = Callable[[ResearchTask, FindingResult], Awaitable[float]]
 EmbedFn = Callable[[str], Awaitable[list[float]]]
@@ -84,7 +84,7 @@ class ResearcherAgent(AgentBase):
             raise AgentError("ResearcherAgent: no research tasks to execute")
 
         with start_span(
-            "nexus/researcher",
+            "threatlas/researcher",
             session_id=state["session_id"],
             metadata={
                 "agent": self.agent_name,

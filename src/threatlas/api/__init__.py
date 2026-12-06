@@ -1,5 +1,5 @@
-"""FastAPI application layer for NEXUS."""
+"""FastAPI application layer for Threatlas."""
 
-from nexus.api.main import app, create_app
+from threatlas.api.main import app, create_app
 
 __all__ = ["app", "create_app"]

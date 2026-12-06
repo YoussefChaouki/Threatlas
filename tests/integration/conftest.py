@@ -31,7 +31,7 @@ from typing import Any
 
 import pytest
 
-from nexus.exceptions import MCPClientError
+from threatlas.exceptions import MCPClientError
 
 # --------------------------------------------------------------------------
 # Fake LLM
@@ -137,8 +137,8 @@ class _FakeRoutingLLM:
 
 
 # Imported lazily to keep this module light when only _FakeRoutingLLM is used.
-from nexus.agents.critic import OWASP_LLM_TOP10  # noqa: E402
-from nexus.schemas.models import FocusArea, Recommendation  # noqa: E402
+from threatlas.agents.critic import OWASP_LLM_TOP10  # noqa: E402
+from threatlas.schemas.models import FocusArea, Recommendation  # noqa: E402
 
 
 class ContextAwareMockLLM(_FakeRoutingLLM):

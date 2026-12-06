@@ -140,7 +140,7 @@ export default async function HistoryPage({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-ds-5">
         <section className="border border-border bg-bg-card">
           <header className="px-ds-5 py-ds-3 border-b border-border text-[11px] uppercase tracking-[0.1em] text-fg-muted">
-            tail -f /var/log/nexus/runs.log
+            tail -f /var/log/threatlas/runs.log
           </header>
 
           {error === "unavailable" ? (

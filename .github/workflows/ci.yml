@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install ".[dev]"
-      - run: mypy -p nexus --strict
+      - run: mypy -p threatlas --strict
 
   test:
     runs-on: ubuntu-latest
@@ -34,11 +34,11 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_DB: nexus
-          POSTGRES_USER: nexus
-          POSTGRES_PASSWORD: nexus
+          POSTGRES_DB: threatlas
+          POSTGRES_USER: threatlas
+          POSTGRES_PASSWORD: threatlas
         options: >-
-          --health-cmd "pg_isready -U nexus"
+          --health-cmd "pg_isready -U threatlas"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -65,4 +65,4 @@ jobs:
           LANGFUSE_PUBLIC_KEY: pk-test-placeholder
           LANGFUSE_SECRET_KEY: sk-test-placeholder
           REDIS_URL: redis://localhost:6379
-          POSTGRES_DSN: postgresql+asyncpg://nexus:nexus@localhost:5432/nexus
+          POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@localhost:5432/threatlas

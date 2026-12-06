@@ -1,21 +1,21 @@
-"""Typed exceptions for the NEXUS pipeline."""
+"""Typed exceptions for the Threatlas pipeline."""
 
 
-class NexusBaseError(Exception):
-    """Base class for all NEXUS exceptions."""
+class ThreatlasBaseError(Exception):
+    """Base class for all Threatlas exceptions."""
 
 
-class AgentError(NexusBaseError):
+class AgentError(ThreatlasBaseError):
     """Raised by agent nodes when processing fails."""
 
 
-class MemoryLayerError(NexusBaseError):
+class MemoryLayerError(ThreatlasBaseError):
     """Raised by the memory layer (Redis / pgvector)."""
 
 
-class MCPClientError(NexusBaseError):
+class MCPClientError(ThreatlasBaseError):
     """Raised by the MCP client when a server call fails."""
 
 
-class PipelineTimeoutError(NexusBaseError):
+class PipelineTimeoutError(ThreatlasBaseError):
     """Raised when the pipeline exceeds the configured time limit."""

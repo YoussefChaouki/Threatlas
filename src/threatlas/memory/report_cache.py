@@ -5,7 +5,7 @@ the writer cannot embed the summary: the writer always pushes the summary
 into this cache regardless of episodic-memory status, so ``GET /report/{id}``
 can serve a just-completed run even when Postgres / OpenAI embeddings are
 down. The cache is process-local and bounded — durable storage remains
-pgvector via :class:`~nexus.memory.episodic.EpisodicMemory`.
+pgvector via :class:`~threatlas.memory.episodic.EpisodicMemory`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from threading import Lock
 
-from nexus.schemas.models import ThreatReportSummary
+from threatlas.schemas.models import ThreatReportSummary
 
 _DEFAULT_MAX_SIZE = 256
 

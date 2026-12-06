@@ -1,6 +1,6 @@
-"""Public re-exports for nexus.schemas."""
+"""Public re-exports for threatlas.schemas."""
 
-from nexus.schemas.models import (
+from threatlas.schemas.models import (
     AgentEvent,
     AgentState,
     AnalyzeRequest,

@@ -1,4 +1,4 @@
-"""Compare NEXUS multi-agent coverage against a single-prompt baseline.
+"""Compare Threatlas multi-agent coverage against a single-prompt baseline.
 
 Runs both strategies over every benchmark architecture, prints a
 comparison table, and writes ``docs/EVAL_RESULTS.md``. This is the
@@ -24,21 +24,21 @@ from pathlib import Path
 from tests.eval.architectures import ARCHITECTURES, Architecture
 from tests.eval.harness import (
     CoverageResult,
-    _run_nexus,
-    _score_nexus,
+    _run_threatlas,
+    _score_threatlas,
     run_single_prompt_baseline,
 )
 
 EVAL_RESULTS_PATH = Path(__file__).resolve().parent.parent / "docs" / "EVAL_RESULTS.md"
 
 
-async def _nexus_result(arch: Architecture, *, use_real_llm: bool) -> CoverageResult:
+async def _threatlas_result(arch: Architecture, *, use_real_llm: bool) -> CoverageResult:
     import time
 
     start = time.perf_counter()
-    report = await _run_nexus(arch, use_real_llm=use_real_llm)
+    report = await _run_threatlas(arch, use_real_llm=use_real_llm)
     latency = time.perf_counter() - start
-    return _score_nexus(arch, report, latency)
+    return _score_threatlas(arch, report, latency)
 
 
 async def _baseline_result(arch: Architecture, *, use_mock: bool) -> CoverageResult:
@@ -55,17 +55,17 @@ def _pct(value: float) -> str:
 
 def _render_table(rows: list[tuple[CoverageResult, CoverageResult]]) -> str:
     lines = [
-        "| Architecture | NEXUS OWASP% | Baseline OWASP% | Δ OWASP | "
-        "NEXUS Surface% | Baseline Surface% | Δ Surface |",
+        "| Architecture | Threatlas OWASP% | Baseline OWASP% | Δ OWASP | "
+        "Threatlas Surface% | Baseline Surface% | Δ Surface |",
         "|---|---|---|---|---|---|---|",
     ]
-    for nexus, base in rows:
-        d_owasp = nexus.owasp_coverage - base.owasp_coverage
-        d_surface = nexus.surface_coverage - base.surface_coverage
+    for threatlas, base in rows:
+        d_owasp = threatlas.owasp_coverage - base.owasp_coverage
+        d_surface = threatlas.surface_coverage - base.surface_coverage
         lines.append(
-            f"| `{nexus.architecture_id}` | {_pct(nexus.owasp_coverage)} | "
+            f"| `{threatlas.architecture_id}` | {_pct(threatlas.owasp_coverage)} | "
             f"{_pct(base.owasp_coverage)} | {d_owasp * 100:+5.1f} | "
-            f"{_pct(nexus.surface_coverage)} | {_pct(base.surface_coverage)} | "
+            f"{_pct(threatlas.surface_coverage)} | {_pct(base.surface_coverage)} | "
             f"{d_surface * 100:+5.1f} |"
         )
     return "\n".join(lines)
@@ -75,26 +75,26 @@ def _render_markdown(
     rows: list[tuple[CoverageResult, CoverageResult]], *, used_real_llm: bool
 ) -> str:
     n = len(rows) or 1
-    nexus_owasp = sum(r[0].owasp_coverage for r in rows) / n
+    threatlas_owasp = sum(r[0].owasp_coverage for r in rows) / n
     base_owasp = sum(r[1].owasp_coverage for r in rows) / n
-    nexus_surface = sum(r[0].surface_coverage for r in rows) / n
+    threatlas_surface = sum(r[0].surface_coverage for r in rows) / n
     base_surface = sum(r[1].surface_coverage for r in rows) / n
     mode = "live LLM" if used_real_llm else "offline mock (deterministic)"
     return (
-        "# NEXUS Evaluation Results\n\n"
+        "# Threatlas Evaluation Results\n\n"
         f"_Generated {datetime.now(UTC).isoformat(timespec='seconds')} "
         f"— mode: {mode}._\n\n"
-        "Multi-agent NEXUS vs. a single-prompt baseline across "
+        "Multi-agent Threatlas vs. a single-prompt baseline across "
         f"{len(rows)} benchmark architectures. Coverage = fraction of the "
         "expected OWASP LLM Top 10 categories / threat surfaces found.\n\n"
         f"{_render_table(rows)}\n\n"
         "## Aggregate\n\n"
-        "| Metric | NEXUS | Baseline | Delta |\n"
+        "| Metric | Threatlas | Baseline | Delta |\n"
         "|---|---|---|---|\n"
-        f"| Mean OWASP coverage | {_pct(nexus_owasp)} | {_pct(base_owasp)} | "
-        f"{(nexus_owasp - base_owasp) * 100:+.1f} |\n"
-        f"| Mean surface coverage | {_pct(nexus_surface)} | {_pct(base_surface)} | "
-        f"{(nexus_surface - base_surface) * 100:+.1f} |\n"
+        f"| Mean OWASP coverage | {_pct(threatlas_owasp)} | {_pct(base_owasp)} | "
+        f"{(threatlas_owasp - base_owasp) * 100:+.1f} |\n"
+        f"| Mean surface coverage | {_pct(threatlas_surface)} | {_pct(base_surface)} | "
+        f"{(threatlas_surface - base_surface) * 100:+.1f} |\n"
     )
 
 
@@ -108,13 +108,13 @@ async def main(*, use_mock: bool) -> None:
     rows: list[tuple[CoverageResult, CoverageResult]] = []
     for arch in ARCHITECTURES:
         print(f">>> {arch.id}: {arch.description[:70]}…")
-        nexus = await _nexus_result(arch, use_real_llm=use_real_llm)
+        threatlas = await _threatlas_result(arch, use_real_llm=use_real_llm)
         base = await _baseline_result(arch, use_mock=use_mock)
-        rows.append((nexus, base))
+        rows.append((threatlas, base))
         print(
-            f"    NEXUS  owasp={_pct(nexus.owasp_coverage)} "
-            f"surface={_pct(nexus.surface_coverage)} "
-            f"(surfaces={nexus.surface_count}, iters={nexus.iteration_count})"
+            f"    Threatlas  owasp={_pct(threatlas.owasp_coverage)} "
+            f"surface={_pct(threatlas.surface_coverage)} "
+            f"(surfaces={threatlas.surface_count}, iters={threatlas.iteration_count})"
         )
         print(f"    base   owasp={_pct(base.owasp_coverage)} surface={_pct(base.surface_coverage)}")
 

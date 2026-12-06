@@ -1,4 +1,4 @@
-# NEXUS — Product Requirements Document
+# Threatlas — Product Requirements Document
 
 **Version:** 1.0 | **Statut:** Approved | **Owner:** Portfolio ML Engineer
 
@@ -6,9 +6,9 @@
 
 ## Vision
 
-NEXUS produit automatiquement des threat models structurés pour des systèmes AI. Donné une description en langage naturel d'une architecture AI, NEXUS orchestre 5 agents spécialisés pour rechercher les vecteurs d'attaque, synthétiser les preuves, valider la complétude, et livrer un `ThreatReport` actionnable.
+Threatlas produit automatiquement des threat models structurés pour des systèmes AI. Donné une description en langage naturel d'une architecture AI, Threatlas orchestre 5 agents spécialisés pour rechercher les vecteurs d'attaque, synthétiser les preuves, valider la complétude, et livrer un `ThreatReport` actionnable.
 
-**Positionnement portfolio :** NEXUS démontre la maîtrise de multi-agent orchestration, persistent memory, MCP, et LLM observability — les keywords exacts ciblant Anthropic / OpenAI / DeepMind / NVIDIA Security.
+**Positionnement portfolio :** Threatlas démontre la maîtrise de multi-agent orchestration, persistent memory, MCP, et LLM observability — les keywords exacts ciblant Anthropic / OpenAI / DeepMind / NVIDIA Security.
 
 ---
 
@@ -16,7 +16,7 @@ NEXUS produit automatiquement des threat models structurés pour des systèmes A
 
 ### Scénario principal
 Un ML Engineer veut évaluer la posture de sécurité de son système AI avant déploiement.
-Il décrit l'architecture en langage naturel. NEXUS produit un rapport complet en < 60 secondes.
+Il décrit l'architecture en langage naturel. Threatlas produit un rapport complet en < 60 secondes.
 
 ### Input
 ```
@@ -122,7 +122,7 @@ target_description: str
 | Métrique | Cible | Méthode de mesure |
 |----------|-------|-------------------|
 | Coverage OWASP LLM Top 10 (5 architectures test) | ≥ 70% | eval harness (`tests/eval/`) |
-| Delta surface coverage : NEXUS vs single-prompt | ≥ +30% | eval harness comparatif |
+| Delta surface coverage : Threatlas vs single-prompt | ≥ +30% | eval harness comparatif |
 | Temps moyen ThreatReport (P50) | < 60s | Langfuse metrics |
 | Gaps identifiés par le Critic (moyenne) | ≥ 2 | eval harness |
 | pytest coverage | ≥ 80% | CI badge |

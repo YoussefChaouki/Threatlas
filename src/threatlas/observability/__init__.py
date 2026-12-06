@@ -1,6 +1,6 @@
 """Observability layer — Langfuse callback handlers and span helpers."""
 
-from nexus.observability.langfuse import (
+from threatlas.observability.langfuse import (
     NullCallbackHandler,
     flush_langfuse,
     get_langfuse_handler,

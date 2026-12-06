@@ -26,7 +26,7 @@ from typing import Any, cast
 
 import structlog
 
-from nexus.settings import Settings, get_settings
+from threatlas.settings import Settings, get_settings
 
 logger = structlog.get_logger(__name__)
 
@@ -112,7 +112,7 @@ def get_langfuse_handler(session_id: str) -> Any:  # noqa: ANN401
     # the handler keeps the agent call sites free of langfuse-specific
     # plumbing.
     handler.session_id = session_id  # type: ignore[attr-defined]
-    handler.trace_name = f"nexus/session/{session_id}"  # type: ignore[attr-defined]
+    handler.trace_name = f"threatlas/session/{session_id}"  # type: ignore[attr-defined]
     return cast(Any, handler)
 
 
@@ -156,7 +156,7 @@ def flush_langfuse() -> None:
 class _NullSpan:
     """No-op span used when Langfuse is unavailable.
 
-    Supports the same surface used by NEXUS agents: enter/exit as a
+    Supports the same surface used by Threatlas agents: enter/exit as a
     context manager plus an ``update(...)`` setter.
     """
 

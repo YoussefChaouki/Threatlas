@@ -1,4 +1,4 @@
-"""End-to-end integration tests for the full 5-agent NEXUS pipeline.
+"""End-to-end integration tests for the full 5-agent Threatlas pipeline.
 
 These tests compile the real LangGraph, wire the real Planner /
 Researcher / Analyst / Critic / Writer agents, and only stub the LLM
@@ -30,13 +30,14 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.graph import END, StateGraph
 
-from nexus.agents.analyst import AnalystAgent
-from nexus.agents.critic import CriticAgent
-from nexus.agents.planner import PlannerAgent
-from nexus.agents.researcher import ResearcherAgent
-from nexus.agents.writer import WriterAgent
-from nexus.graph.edges import route_after_critic
-from nexus.schemas.models import (
+from tests.integration.conftest import ContextAwareMockLLM, _FakeMCPClient
+from threatlas.agents.analyst import AnalystAgent
+from threatlas.agents.critic import CriticAgent
+from threatlas.agents.planner import PlannerAgent
+from threatlas.agents.researcher import ResearcherAgent
+from threatlas.agents.writer import WriterAgent
+from threatlas.graph.edges import route_after_critic
+from threatlas.schemas.models import (
     AgentState,
     FindingResult,
     Recommendation,
@@ -44,7 +45,6 @@ from nexus.schemas.models import (
     ThreatReport,
     ThreatReportSummary,
 )
-from tests.integration.conftest import ContextAwareMockLLM, _FakeMCPClient
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.integration]
 

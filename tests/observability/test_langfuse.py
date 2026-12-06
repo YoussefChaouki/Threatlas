@@ -10,15 +10,15 @@ from unittest.mock import MagicMock, patch
 import pytest
 from pydantic import SecretStr
 
-import nexus.observability.langfuse as langfuse_module
-from nexus.observability.langfuse import (
+import threatlas.observability.langfuse as langfuse_module
+from threatlas.observability.langfuse import (
     NullCallbackHandler,
     flush_langfuse,
     get_langfuse_handler,
     reset_langfuse_client_for_tests,
     start_span,
 )
-from nexus.settings import Settings
+from threatlas.settings import Settings
 
 
 @pytest.fixture(autouse=True)
@@ -113,7 +113,7 @@ def test_returns_callback_handler_when_credentials_set() -> None:
 
     assert handler is handler_cls.return_value
     assert handler.session_id == "sess-42"
-    assert handler.trace_name == "nexus/session/sess-42"
+    assert handler.trace_name == "threatlas/session/sess-42"
     # Client built with credentials from Settings.
     client_cls.assert_called_once()
     kwargs = client_cls.call_args.kwargs
@@ -184,7 +184,7 @@ def test_flush_langfuse_swallows_client_errors() -> None:
 
 def test_start_span_yields_null_span_when_client_missing() -> None:
     with patch.object(langfuse_module, "get_settings", return_value=_settings_without_creds()):
-        with start_span("nexus/test", session_id="sess-z", metadata={"k": 1}) as span:
+        with start_span("threatlas/test", session_id="sess-z", metadata={"k": 1}) as span:
             # NullSpan ``update`` is a no-op and must not raise.
             span.update(output={"ok": True})
 
@@ -203,7 +203,7 @@ def test_start_span_uses_real_client_when_available() -> None:
             return_value=_settings_with_creds(),
         ):
             with start_span(
-                "nexus/researcher",
+                "threatlas/researcher",
                 session_id="sess-span",
                 metadata={"task_count": 4},
             ) as span:
@@ -213,7 +213,7 @@ def test_start_span_uses_real_client_when_available() -> None:
         _purge_fake_langfuse_module()
 
     client_cls.return_value.start_as_current_span.assert_called_once_with(
-        name="nexus/researcher",
+        name="threatlas/researcher",
     )
     # First ``update`` carries session/metadata; second carries the output.
     update_calls = fake_span.update.call_args_list

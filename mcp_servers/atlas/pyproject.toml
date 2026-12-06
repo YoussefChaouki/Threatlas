@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nexus-mcp-atlas"
+name = "threatlas-mcp-atlas"
 version = "0.1.0"
-description = "MITRE ATLAS MCP server with in-memory vector search for the NEXUS pipeline"
+description = "MITRE ATLAS MCP server with in-memory vector search for the Threatlas pipeline"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=0.9",
@@ -24,7 +24,7 @@ dev = [
 ]
 
 [project.scripts]
-nexus-mcp-atlas = "server:main"
+threatlas-mcp-atlas = "server:main"
 
 [tool.setuptools]
 py-modules = ["server", "stix_loader", "vector_search", "schemas"]

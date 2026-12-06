@@ -1,7 +1,7 @@
-# NEXUS — Data Models (Source de Vérité)
+# Threatlas — Data Models (Source de Vérité)
 
 Ce document est la référence pour tous les schémas Pydantic v2 du projet.
-**Implémentation :** `src/nexus/schemas/models.py`
+**Implémentation :** `src/threatlas/schemas/models.py`
 **Règle :** toujours importer depuis ce module. Ne jamais redéfinir.
 
 ---

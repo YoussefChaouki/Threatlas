@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { NexusGlyph } from "@/components/brand/glyph";
+import { ThreatlasGlyph } from "@/components/brand/glyph";
 
 const SECTIONS = [
   { href: "#what", label: "what" },
@@ -19,9 +19,9 @@ export function LandingNav() {
           href="#top"
           className="flex items-center gap-ds-3 text-[12px] uppercase tracking-[0.08em] font-semibold"
         >
-          <NexusGlyph variant="compact" size={22} />
+          <ThreatlasGlyph variant="compact" size={22} />
           <span className="w-[6px] h-[6px] bg-accent animate-pulse-soft" aria-hidden />
-          <span className="text-accent">nexus</span>
+          <span className="text-accent">threatlas</span>
           <span className="text-fg-faint ml-1 font-normal">{"// v0.7.1"}</span>
         </Link>
         <div className="flex gap-1 ml-auto flex-wrap">

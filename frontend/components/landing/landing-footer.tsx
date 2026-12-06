@@ -80,7 +80,7 @@ export function LandingFooter() {
       </div>
       <div className="mt-ds-6 flex justify-between flex-wrap gap-ds-3">
         <span className="text-fg-muted font-medium tracking-[0.1em]">
-          <span className="text-accent">nexus</span>
+          <span className="text-accent">threatlas</span>
           {" // multi-agent threat-surface analyzer · v0.7.1"}
         </span>
         <span>

@@ -7,17 +7,17 @@ from uuid import uuid4
 import structlog
 from langchain_core.messages import HumanMessage
 
-from nexus.agents.analyst import AnalystAgent
-from nexus.agents.critic import CriticAgent
-from nexus.agents.planner import PlannerAgent
-from nexus.agents.researcher import ResearcherAgent
-from nexus.agents.writer import WriterAgent
-from nexus.exceptions import AgentError
-from nexus.graph.edges import route_after_critic
-from nexus.graph.state import AgentState
-from nexus.memory.embeddings import get_openai_embed_fn
-from nexus.memory.episodic import EpisodicMemory
-from nexus.schemas.models import ThreatReport
+from threatlas.agents.analyst import AnalystAgent
+from threatlas.agents.critic import CriticAgent
+from threatlas.agents.planner import PlannerAgent
+from threatlas.agents.researcher import ResearcherAgent
+from threatlas.agents.writer import WriterAgent
+from threatlas.exceptions import AgentError
+from threatlas.graph.edges import route_after_critic
+from threatlas.graph.state import AgentState
+from threatlas.memory.embeddings import get_openai_embed_fn
+from threatlas.memory.episodic import EpisodicMemory
+from threatlas.schemas.models import ThreatReport
 
 logger = structlog.get_logger(__name__)
 
@@ -26,7 +26,7 @@ def build_graph(
     checkpointer: Any = None,  # noqa: ANN401
     pg_pool: Any = None,  # noqa: ANN401
 ) -> Any:  # noqa: ANN401
-    """Compile and return the NEXUS StateGraph.
+    """Compile and return the Threatlas StateGraph.
 
     Args:
         checkpointer: Optional LangGraph checkpointer (e.g. AsyncRedisSaver).
@@ -78,7 +78,7 @@ async def run_pipeline(
     checkpointer: Any = None,  # noqa: ANN401
     pg_pool: Any = None,  # noqa: ANN401
 ) -> ThreatReport:
-    """Execute the full NEXUS pipeline and return a ThreatReport.
+    """Execute the full Threatlas pipeline and return a ThreatReport.
 
     Args:
         target_description: AI system architecture description to analyse.

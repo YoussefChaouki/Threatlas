@@ -14,9 +14,9 @@ from unittest.mock import patch
 
 import pytest
 
-from nexus.agents.critic import OWASP_LLM_TOP10, CriticAgent
-from nexus.exceptions import AgentError
-from nexus.schemas.models import (
+from threatlas.agents.critic import OWASP_LLM_TOP10, CriticAgent
+from threatlas.exceptions import AgentError
+from threatlas.schemas.models import (
     AgentState,
     FindingResult,
     FocusArea,
@@ -340,7 +340,7 @@ async def test_langfuse_handler_called_with_session_id() -> None:
             _critic_payload(score=0.8, recommendation=Recommendation.APPROVE),
         ],
     )
-    with patch("nexus.agents.critic.get_langfuse_handler") as handler_mock:
+    with patch("threatlas.agents.critic.get_langfuse_handler") as handler_mock:
         handler_mock.return_value = None  # langfuse not installed in test env
         await CriticAgent(llm=llm).run(_state(session_id="sess-42"))
 
@@ -363,7 +363,7 @@ async def test_langfuse_handler_attached_when_available() -> None:
             _critic_payload(score=0.8, recommendation=Recommendation.APPROVE),
         ],
     )
-    with patch("nexus.agents.critic.get_langfuse_handler", return_value=sentinel):
+    with patch("threatlas.agents.critic.get_langfuse_handler", return_value=sentinel):
         await CriticAgent(llm=llm).run(_state())
 
     for cfg in llm.configs:

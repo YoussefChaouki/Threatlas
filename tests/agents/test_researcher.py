@@ -12,9 +12,9 @@ from typing import Any, cast
 
 import pytest
 
-from nexus.agents.researcher import ResearcherAgent
-from nexus.exceptions import AgentError, MCPClientError
-from nexus.schemas.models import (
+from threatlas.agents.researcher import ResearcherAgent
+from threatlas.exceptions import AgentError, MCPClientError
+from threatlas.schemas.models import (
     AgentState,
     CriticReport,
     FindingResult,
@@ -441,7 +441,7 @@ async def test_default_score_returns_05_when_llm_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The default scorer must degrade to 0.5 when the LLM is unreachable."""
-    from nexus.agents import researcher as researcher_module
+    from threatlas.agents import researcher as researcher_module
 
     def fail_get_llm(self: Any) -> Any:
         raise RuntimeError("no llm in tests")
@@ -481,7 +481,7 @@ async def test_settings_knob_changes_relevance_threshold(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Lowering researcher_min_relevance keeps findings that would otherwise be dropped."""
-    from nexus.settings import get_settings
+    from threatlas.settings import get_settings
 
     settings = get_settings()
     monkeypatch.setattr(settings, "researcher_min_relevance", 0.05)
@@ -502,7 +502,7 @@ async def test_off_topic_findings_dropped_by_context_relevance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The M-Banking-on-RAG regression: cosine sim below threshold must be rejected."""
-    from nexus.settings import get_settings
+    from threatlas.settings import get_settings
 
     monkeypatch.setattr(get_settings(), "researcher_min_context_relevance", 0.5)
 
@@ -528,7 +528,7 @@ async def test_on_topic_findings_kept_by_context_relevance(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Cosine sim above threshold lets the finding through the context gate."""
-    from nexus.settings import get_settings
+    from threatlas.settings import get_settings
 
     monkeypatch.setattr(get_settings(), "researcher_min_context_relevance", 0.5)
 
@@ -589,7 +589,7 @@ async def test_default_score_parses_prose_wrapped_float(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """'Score: 0.85' style replies must parse instead of degrading to 0.5."""
-    from nexus.agents import researcher as researcher_module
+    from threatlas.agents import researcher as researcher_module
 
     class _ProseLLM:
         async def ainvoke(self, _prompt: str, **_: Any) -> Any:

@@ -40,7 +40,7 @@ from uuid import uuid4
 import asyncpg
 import structlog
 
-from nexus.settings import get_settings
+from threatlas.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 

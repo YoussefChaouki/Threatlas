@@ -9,8 +9,8 @@ from redis.asyncio import Redis
 from redis.asyncio.connection import ConnectionPool
 from redis.exceptions import RedisError
 
-from nexus.exceptions import MemoryLayerError
-from nexus.settings import get_settings
+from threatlas.exceptions import MemoryLayerError
+from threatlas.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 

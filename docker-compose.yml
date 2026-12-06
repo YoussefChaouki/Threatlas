@@ -2,13 +2,13 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: nexus
-      POSTGRES_USER: nexus
-      POSTGRES_PASSWORD: nexus
+      POSTGRES_DB: threatlas
+      POSTGRES_USER: threatlas
+      POSTGRES_PASSWORD: threatlas
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nexus"]
+      test: ["CMD-SHELL", "pg_isready -U threatlas"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -42,8 +42,8 @@ services:
       # "localhost" inside this container refers to itself, not its
       # postgres/redis siblings.
       REDIS_URL: redis://redis:6379
-      POSTGRES_DSN: postgresql+asyncpg://nexus:nexus@postgres:5432/nexus
-      # `pip install .` (this image) copies nexus/ into site-packages, so
+      POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@postgres:5432/threatlas
+      # `pip install .` (this image) copies threatlas/ into site-packages, so
       # the dev-mode path guess in _default_server_configs() no longer
       # resolves to the repo root — point it at the bundled scripts below.
       MCP_SERVERS_DIR: /app/mcp_servers
@@ -66,7 +66,7 @@ services:
     env_file:
       - .env
     environment:
-      POSTGRES_DSN: postgresql+asyncpg://nexus:nexus@postgres:5432/nexus
+      POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@postgres:5432/threatlas
     command: >
       sh -c "pip install --quiet -e . &&
              python scripts/ingest_patterns.py"

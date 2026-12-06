@@ -13,9 +13,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from nexus.agents.analyst import AnalystAgent
-from nexus.exceptions import AgentError
-from nexus.schemas.models import (
+from threatlas.agents.analyst import AnalystAgent
+from threatlas.exceptions import AgentError
+from threatlas.schemas.models import (
     AgentState,
     CriticReport,
     FindingResult,
@@ -768,8 +768,8 @@ async def test_analyst_gate_runs_once_per_focus_group() -> None:
 
 def test_analyst_helpers_downgrade_severity() -> None:
     """Direct unit test on the band ordering."""
-    from nexus.agents.analyst import _downgrade_severity
-    from nexus.schemas.models import Severity
+    from threatlas.agents.analyst import _downgrade_severity
+    from threatlas.schemas.models import Severity
 
     assert _downgrade_severity(Severity.CRITICAL) == Severity.HIGH
     assert _downgrade_severity(Severity.HIGH) == Severity.MEDIUM

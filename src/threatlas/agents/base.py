@@ -1,17 +1,17 @@
-"""Abstract base class shared by all NEXUS pipeline agents."""
+"""Abstract base class shared by all Threatlas pipeline agents."""
 
 from abc import ABC, abstractmethod
 from typing import Any
 
 import structlog
 
-from nexus.observability.langfuse import get_langfuse_handler
-from nexus.schemas.models import AgentState
-from nexus.settings import get_settings
+from threatlas.observability.langfuse import get_langfuse_handler
+from threatlas.schemas.models import AgentState
+from threatlas.settings import get_settings
 
 
 class AgentBase(ABC):
-    """Common scaffolding for all NEXUS agent nodes."""
+    """Common scaffolding for all Threatlas agent nodes."""
 
     agent_name: str = "base"
 

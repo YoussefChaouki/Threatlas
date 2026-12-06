@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
-from nexus.agents.writer import WriterAgent
-from nexus.exceptions import AgentError, MemoryLayerError
-from nexus.schemas.models import (
+from threatlas.agents.writer import WriterAgent
+from threatlas.exceptions import AgentError, MemoryLayerError
+from threatlas.schemas.models import (
     AgentState,
     CriticReport,
     FindingResult,

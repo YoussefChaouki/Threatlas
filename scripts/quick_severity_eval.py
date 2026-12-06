@@ -1,6 +1,6 @@
 """Quick severity-distribution check for S8.T1 calibration.
 
-Runs the full NEXUS pipeline against a handful of targets and prints
+Runs the full Threatlas pipeline against a handful of targets and prints
 the resulting severity distribution per run + aggregate. Not the real
 eval harness (that's S9.T1) — just a smoke check to confirm the
 recalibrated Analyst no longer produces flat-HIGH outputs.
@@ -18,8 +18,8 @@ import argparse
 import asyncio
 from collections import Counter
 
-from nexus.graph.graph import run_pipeline
-from nexus.schemas.models import ThreatReport
+from threatlas.graph.graph import run_pipeline
+from threatlas.schemas.models import ThreatReport
 
 DEFAULT_TARGETS: list[str] = [
     # The S7-failing target — flat HIGH before calibration.

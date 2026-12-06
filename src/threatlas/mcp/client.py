@@ -1,4 +1,4 @@
-"""MCP client wrapper used by NEXUS agents to call MCP server tools.
+"""MCP client wrapper used by Threatlas agents to call MCP server tools.
 
 :class:`MCPClient` manages stdio subprocess connections to MCP servers and
 pools one :class:`mcp.ClientSession` per ``server_name``. Sessions are
@@ -7,7 +7,7 @@ client. Calling :meth:`MCPClient.aclose` shuts every session down.
 
 MCP tool responses are returned as raw JSON strings. When a tool returns
 the ``MCPToolError`` envelope shape (``{"error", "error_type",
-"retryable"}``) this client raises :class:`nexus.exceptions.MCPClientError`
+"retryable"}``) this client raises :class:`threatlas.exceptions.MCPClientError`
 so agent code can treat MCP failures uniformly.
 """
 
@@ -26,14 +26,14 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import CallToolResult
 
-from nexus.exceptions import MCPClientError
-from nexus.settings import get_settings
+from threatlas.exceptions import MCPClientError
+from threatlas.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 
 
 class MCPClient:
-    """Pooled stdio client for the NEXUS MCP servers.
+    """Pooled stdio client for the Threatlas MCP servers.
 
     Args:
         server_configs: Mapping of ``server_name`` to

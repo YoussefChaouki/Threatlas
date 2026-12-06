@@ -30,10 +30,10 @@ from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
-from nexus.agents.base import AgentBase
-from nexus.exceptions import AgentError
-from nexus.memory.semantic import SemanticMemory
-from nexus.schemas.models import (
+from threatlas.agents.base import AgentBase
+from threatlas.exceptions import AgentError
+from threatlas.memory.semantic import SemanticMemory
+from threatlas.schemas.models import (
     AgentState,
     FindingResult,
     FocusArea,

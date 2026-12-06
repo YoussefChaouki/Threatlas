@@ -5,8 +5,8 @@ from typing import Any
 
 import structlog
 
-from nexus.exceptions import MemoryLayerError
-from nexus.schemas.models import FocusArea, Severity, ThreatReportSummary
+from threatlas.exceptions import MemoryLayerError
+from threatlas.schemas.models import FocusArea, Severity, ThreatReportSummary
 
 logger = structlog.get_logger(__name__)
 

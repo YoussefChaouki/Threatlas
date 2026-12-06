@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nexus-mcp-arxiv"
+name = "threatlas-mcp-arxiv"
 version = "0.1.0"
-description = "arXiv MCP server for the NEXUS multi-agent threat analysis pipeline"
+description = "arXiv MCP server for the Threatlas multi-agent threat analysis pipeline"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=0.9",
@@ -25,7 +25,7 @@ dev = [
 ]
 
 [project.scripts]
-nexus-mcp-arxiv = "server:main"
+threatlas-mcp-arxiv = "server:main"
 
 [tool.setuptools]
 py-modules = ["server", "client", "schemas"]

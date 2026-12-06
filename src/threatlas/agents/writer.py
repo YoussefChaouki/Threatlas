@@ -22,12 +22,12 @@ from typing import Any, cast
 
 import tiktoken
 
-from nexus.agents.base import AgentBase
-from nexus.exceptions import AgentError, MemoryLayerError
-from nexus.memory.episodic import EpisodicMemory
-from nexus.memory.report_cache import get_report_cache
-from nexus.observability.langfuse import start_span
-from nexus.schemas.models import (
+from threatlas.agents.base import AgentBase
+from threatlas.exceptions import AgentError, MemoryLayerError
+from threatlas.memory.episodic import EpisodicMemory
+from threatlas.memory.report_cache import get_report_cache
+from threatlas.observability.langfuse import start_span
+from threatlas.schemas.models import (
     AgentState,
     FindingResult,
     FocusArea,
@@ -83,7 +83,7 @@ class WriterAgent(AgentBase):
             raise AgentError("WriterAgent requires at least one ThreatSurface")
 
         with start_span(
-            "nexus/writer",
+            "threatlas/writer",
             session_id=state["session_id"],
             metadata={
                 "agent": self.agent_name,

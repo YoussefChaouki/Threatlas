@@ -1,4 +1,4 @@
-"""Pydantic v2 schemas — single source of truth for all NEXUS data models.
+"""Pydantic v2 schemas — single source of truth for all Threatlas data models.
 
 Never redefine these elsewhere; always import from this module.
 """

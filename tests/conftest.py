@@ -1,6 +1,6 @@
-"""Shared pytest fixtures for the NEXUS test suite.
+"""Shared pytest fixtures for the Threatlas test suite.
 
-The factories here are the canonical way to build NEXUS data objects in
+The factories here are the canonical way to build Threatlas data objects in
 tests. New tests should prefer ``sample_findings`` / ``sample_threat_*``
 over hand-rolled literals so changes to the schemas propagate uniformly.
 """
@@ -23,7 +23,7 @@ def _test_env() -> Generator[None, None, None]:
     os.environ.setdefault("LANGFUSE_PUBLIC_KEY", "pk-lf-test")
     os.environ.setdefault("LANGFUSE_SECRET_KEY", "sk-lf-test")
 
-    import nexus.settings as _mod
+    import threatlas.settings as _mod
 
     _mod._settings = None  # reset module-level cache so tests pick up env vars
     yield
@@ -118,7 +118,7 @@ def sample_research_tasks() -> Callable[..., list[Any]]:
     exercise the analyst grouping and re-research branching without
     redefining the plan.
     """
-    from nexus.schemas.models import FocusArea, Priority, ResearchTask
+    from threatlas.schemas.models import FocusArea, Priority, ResearchTask
 
     def _factory(count: int = 4) -> list[ResearchTask]:
         templates = [
@@ -153,7 +153,7 @@ def sample_findings(sample_research_tasks: Callable[..., list[Any]]) -> Callable
     tasks emitted by ``sample_research_tasks`` and the three real
     ``SourceType`` values (arxiv, nvd, atlas).
     """
-    from nexus.schemas.models import FindingResult, SourceType
+    from threatlas.schemas.models import FindingResult, SourceType
 
     def _factory(count: int = 10) -> list[FindingResult]:
         tasks = sample_research_tasks()
@@ -185,7 +185,7 @@ def sample_findings(sample_research_tasks: Callable[..., list[Any]]) -> Callable
 @pytest.fixture()
 def sample_threat_surfaces(sample_findings: Callable[..., list[Any]]) -> Callable[..., list[Any]]:
     """Return a factory that builds 3 ``ThreatSurface`` objects with evidence."""
-    from nexus.schemas.models import Severity, ThreatSurface
+    from threatlas.schemas.models import Severity, ThreatSurface
 
     def _factory(count: int = 3) -> list[ThreatSurface]:
         findings = sample_findings()
@@ -223,7 +223,7 @@ def sample_threat_surfaces(sample_findings: Callable[..., list[Any]]) -> Callabl
 @pytest.fixture()
 def sample_critic_approve() -> Callable[..., Any]:
     """Factory for a ``CriticReport`` with recommendation=APPROVE."""
-    from nexus.schemas.models import CriticReport, Recommendation
+    from threatlas.schemas.models import CriticReport, Recommendation
 
     def _factory(score: float = 0.85) -> CriticReport:
         return CriticReport(
@@ -242,7 +242,7 @@ def sample_critic_re_research(
     sample_research_tasks: Callable[..., list[Any]],
 ) -> Callable[..., Any]:
     """Factory for a ``CriticReport`` with recommendation=RE_RESEARCH and 2 tasks."""
-    from nexus.schemas.models import CriticReport, Recommendation
+    from threatlas.schemas.models import CriticReport, Recommendation
 
     def _factory(score: float = 0.3) -> CriticReport:
         return CriticReport(
@@ -262,7 +262,7 @@ def sample_threat_report(
     sample_critic_approve: Callable[..., Any],
 ) -> Callable[..., Any]:
     """Factory for a fully-populated ``ThreatReport``."""
-    from nexus.schemas.models import ThreatReport
+    from threatlas.schemas.models import ThreatReport
 
     def _factory(iteration_count: int = 1) -> ThreatReport:
         return ThreatReport(

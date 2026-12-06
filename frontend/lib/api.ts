@@ -14,7 +14,7 @@ export interface ListReportsParams {
 }
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_NEXUS_API_URL ?? "http://localhost:8000";
+  process.env.NEXT_PUBLIC_THREATLAS_API_URL ?? "http://localhost:8000";
 
 export class ApiError extends Error {
   constructor(

@@ -1,4 +1,4 @@
-"""Benchmark architectures for the NEXUS evaluation harness.
+"""Benchmark architectures for the Threatlas evaluation harness.
 
 Each entry pairs a realistic AI-system description with the OWASP LLM
 Top 10 categories and threat surfaces a competent auditor is expected to

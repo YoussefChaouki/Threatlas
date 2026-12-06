@@ -1,4 +1,4 @@
-"""FastAPI entry point for NEXUS.
+"""FastAPI entry point for Threatlas.
 
 Endpoints
 ---------
@@ -29,13 +29,13 @@ from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from nexus.exceptions import AgentError
-from nexus.graph.graph import run_pipeline
-from nexus.graph.streaming import stream_pipeline_events
-from nexus.memory.episodic import EpisodicMemory
-from nexus.memory.report_cache import get_report_cache
-from nexus.memory.working import check_redis_health
-from nexus.schemas.models import (
+from threatlas.exceptions import AgentError
+from threatlas.graph.graph import run_pipeline
+from threatlas.graph.streaming import stream_pipeline_events
+from threatlas.memory.episodic import EpisodicMemory
+from threatlas.memory.report_cache import get_report_cache
+from threatlas.memory.working import check_redis_health
+from threatlas.schemas.models import (
     AgentEvent,
     AnalyzeRequest,
     FocusArea,
@@ -65,7 +65,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         from redis.asyncio import Redis
 
-        from nexus.settings import get_settings
+        from threatlas.settings import get_settings
 
         settings = get_settings()
         try:
@@ -137,9 +137,9 @@ async def get_pipeline_streamer() -> Any:  # noqa: ANN401
 
 
 def create_app() -> FastAPI:
-    """Build and configure the NEXUS FastAPI application."""
+    """Build and configure the Threatlas FastAPI application."""
     app = FastAPI(
-        title="NEXUS Threat Modelling API",
+        title="Threatlas Threat Modelling API",
         version="0.1.0",
         lifespan=_lifespan,
     )
@@ -324,5 +324,5 @@ def _to_asyncpg_dsn(dsn: str) -> str:
     return dsn.replace("postgresql+asyncpg://", "postgresql://", 1)
 
 
-# Module-level app instance for ``uvicorn nexus.api.main:app``.
+# Module-level app instance for ``uvicorn threatlas.api.main:app``.
 app: FastAPI = create_app()

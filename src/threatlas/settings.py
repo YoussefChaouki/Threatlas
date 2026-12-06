@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # Infrastructure
     redis_url: str = "redis://localhost:6379"
-    postgres_dsn: str = "postgresql+asyncpg://nexus:nexus@localhost:5432/nexus"
+    postgres_dsn: str = "postgresql+asyncpg://threatlas:threatlas@localhost:5432/threatlas"
 
     # External APIs
     nvd_api_key: SecretStr | None = None

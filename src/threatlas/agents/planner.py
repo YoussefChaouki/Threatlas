@@ -19,10 +19,10 @@ import json
 from collections.abc import Awaitable, Callable
 from typing import Any, cast
 
-from nexus.agents.base import AgentBase
-from nexus.exceptions import AgentError
-from nexus.memory.episodic import EpisodicMemory
-from nexus.schemas.models import (
+from threatlas.agents.base import AgentBase
+from threatlas.exceptions import AgentError
+from threatlas.memory.episodic import EpisodicMemory
+from threatlas.schemas.models import (
     AgentState,
     FocusArea,
     Priority,

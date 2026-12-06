@@ -1,4 +1,4 @@
-"""NEXUS evaluation harness (S9.T1).
+"""Threatlas evaluation harness (S9.T1).
 
 Runs the full pipeline (or a single-prompt baseline) over the benchmark
 :data:`~tests.eval.architectures.ARCHITECTURES` and scores two metrics:
@@ -27,9 +27,9 @@ from typing import Any, cast
 import structlog
 from pydantic import BaseModel, Field
 
-from nexus.exceptions import AgentError
-from nexus.schemas.models import ThreatReport
 from tests.eval.architectures import ARCHITECTURES, Architecture
+from threatlas.exceptions import AgentError
+from threatlas.schemas.models import ThreatReport
 
 logger = structlog.get_logger(__name__)
 
@@ -52,7 +52,7 @@ class CoverageResult(BaseModel):
     """Coverage outcome for one architecture under one strategy."""
 
     architecture_id: str
-    strategy: str  # "nexus" | "baseline"
+    strategy: str  # "threatlas" | "baseline"
     expected_owasp: list[str]
     found_owasp: list[str]
     owasp_coverage: float = Field(ge=0.0, le=1.0)
@@ -149,7 +149,7 @@ def extract_owasp_from_report(report: ThreatReport) -> set[str]:
 # ---------------------------------------------------------------------------
 
 
-def _score_nexus(arch: Architecture, report: ThreatReport, latency: float) -> CoverageResult:
+def _score_threatlas(arch: Architecture, report: ThreatReport, latency: float) -> CoverageResult:
     found_owasp = extract_owasp_from_report(report)
     o_cov, o_matched = owasp_coverage(arch.expected_owasp, found_owasp)
     names = [s.name for s in report.threat_surfaces]
@@ -157,7 +157,7 @@ def _score_nexus(arch: Architecture, report: ThreatReport, latency: float) -> Co
     severity = dict(Counter(s.severity.value for s in report.threat_surfaces))
     return CoverageResult(
         architecture_id=arch.id,
-        strategy="nexus",
+        strategy="threatlas",
         expected_owasp=arch.expected_owasp,
         found_owasp=sorted(found_owasp),
         owasp_coverage=o_cov,
@@ -222,15 +222,15 @@ def _build_mock_pipeline() -> Any:  # noqa: ANN401 — CompiledStateGraph has no
     """Compile the real graph wired to the deterministic offline fakes."""
     from langgraph.graph import END, StateGraph
 
-    from nexus.agents.analyst import AnalystAgent
-    from nexus.agents.critic import CriticAgent
-    from nexus.agents.planner import PlannerAgent
-    from nexus.agents.researcher import ResearcherAgent
-    from nexus.agents.writer import WriterAgent
-    from nexus.graph.edges import route_after_critic
-    from nexus.schemas.models import AgentState, FindingResult, ResearchTask
     from tests.eval.fakes import EvalMockLLM
     from tests.integration.conftest import _FakeMCPClient
+    from threatlas.agents.analyst import AnalystAgent
+    from threatlas.agents.critic import CriticAgent
+    from threatlas.agents.planner import PlannerAgent
+    from threatlas.agents.researcher import ResearcherAgent
+    from threatlas.agents.writer import WriterAgent
+    from threatlas.graph.edges import route_after_critic
+    from threatlas.schemas.models import AgentState, FindingResult, ResearchTask
 
     llm = EvalMockLLM()
 
@@ -267,15 +267,15 @@ def _build_mock_pipeline() -> Any:  # noqa: ANN401 — CompiledStateGraph has no
     return graph.compile()
 
 
-async def _run_nexus(arch: Architecture, *, use_real_llm: bool) -> ThreatReport:
+async def _run_threatlas(arch: Architecture, *, use_real_llm: bool) -> ThreatReport:
     if use_real_llm:
-        from nexus.graph.graph import run_pipeline
+        from threatlas.graph.graph import run_pipeline
 
         return await run_pipeline(arch.description)
 
     from langchain_core.messages import HumanMessage
 
-    from nexus.schemas.models import AgentState
+    from threatlas.schemas.models import AgentState
 
     pipeline = _build_mock_pipeline()
     initial: AgentState = cast(
@@ -307,7 +307,7 @@ async def run_eval(
     architectures: list[Architecture] | None = None,
     results_path: Path | None = RESULTS_PATH,
 ) -> EvalResults:
-    """Run NEXUS over the benchmark and return scored coverage.
+    """Run Threatlas over the benchmark and return scored coverage.
 
     Args:
         use_real_llm: When ``True`` run the live pipeline (requires
@@ -325,9 +325,9 @@ async def run_eval(
     results: list[CoverageResult] = []
     for arch in targets:
         start = time.perf_counter()
-        report = await _run_nexus(arch, use_real_llm=use_real_llm)
+        report = await _run_threatlas(arch, use_real_llm=use_real_llm)
         latency = time.perf_counter() - start
-        result = _score_nexus(arch, report, latency)
+        result = _score_threatlas(arch, report, latency)
         results.append(result)
         logger.info(
             "eval_architecture_done",
@@ -357,7 +357,7 @@ _BASELINE_PROMPT = (
 def _real_baseline_llm() -> Any:  # noqa: ANN401 — langchain generics contaminate types.
     from langchain_openai import ChatOpenAI
 
-    from nexus.settings import get_settings
+    from threatlas.settings import get_settings
 
     settings = get_settings()
     return ChatOpenAI(

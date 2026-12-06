@@ -48,7 +48,7 @@ export function LiveFeedSample() {
           <header className="flex items-center gap-[10px] px-ds-4 py-[10px] border-b border-border bg-bg-deep text-[10.5px] uppercase tracking-[0.12em] text-fg-muted">
             <span className="w-2 h-2 bg-sev-critical animate-pulse-soft" />
             <span>Agent timeline · live</span>
-            <span className="ml-auto text-fg-faint">tail -f /var/log/nexus/run-7f3a.log</span>
+            <span className="ml-auto text-fg-faint">tail -f /var/log/threatlas/run-7f3a.log</span>
           </header>
           <div className="px-ds-4 py-ds-3 border-b border-border bg-bg-deep text-[12.5px] text-fg">
             <span className="text-fg-faint text-[10px] tracking-[0.14em] mr-[6px]">TARGET /</span>

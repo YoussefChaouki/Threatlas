@@ -18,12 +18,14 @@ from typing import Any, cast
 import pytest
 from langgraph.graph import END, StateGraph
 
-from nexus.agents.analyst import AnalystAgent
-from nexus.agents.planner import PlannerAgent
-from nexus.agents.researcher import ResearcherAgent
-from nexus.agents.writer import WriterAgent
-from nexus.graph.edges import route_after_critic
-from nexus.schemas.models import (
+from tests.agents.conftest import ControllableCriticStub
+from tests.integration.conftest import _FakeMCPClient, _FakeRoutingLLM
+from threatlas.agents.analyst import AnalystAgent
+from threatlas.agents.planner import PlannerAgent
+from threatlas.agents.researcher import ResearcherAgent
+from threatlas.agents.writer import WriterAgent
+from threatlas.graph.edges import route_after_critic
+from threatlas.schemas.models import (
     AgentState,
     FindingResult,
     FocusArea,
@@ -31,8 +33,6 @@ from nexus.schemas.models import (
     ResearchTask,
     ThreatReport,
 )
-from tests.agents.conftest import ControllableCriticStub
-from tests.integration.conftest import _FakeMCPClient, _FakeRoutingLLM
 
 pytestmark = pytest.mark.asyncio
 

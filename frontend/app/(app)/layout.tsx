@@ -12,7 +12,7 @@ export default function AppLayout({
         {children}
       </main>
       <footer className="max-w-[1320px] mx-auto px-ds-6 py-ds-5 mt-ds-9 border-t border-border flex items-center justify-between text-[10.5px] uppercase tracking-[0.1em] text-fg-faint flex-wrap gap-ds-3">
-        <span>{"nexus // threat surface analyzer v0.7.1"}</span>
+        <span>{"threatlas // threat surface analyzer v0.7.1"}</span>
         <span>
           © {new Date().getFullYear()} youssef chaouki
           <span className="text-fg-faint/60 mx-ds-2" aria-hidden>·</span>

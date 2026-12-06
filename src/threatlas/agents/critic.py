@@ -22,7 +22,7 @@ Pipeline:
        S5.T1 routing validation.
 
 Both LLM calls are instrumented with the Langfuse callback handler so
-the agent contributes the first real traces to the ``nexus/session``
+the agent contributes the first real traces to the ``threatlas/session``
 hierarchy.
 """
 
@@ -32,10 +32,10 @@ import json
 import re
 from typing import Any, cast
 
-from nexus.agents.base import AgentBase
-from nexus.exceptions import AgentError
-from nexus.observability.langfuse import get_langfuse_handler
-from nexus.schemas.models import (
+from threatlas.agents.base import AgentBase
+from threatlas.exceptions import AgentError
+from threatlas.observability.langfuse import get_langfuse_handler
+from threatlas.schemas.models import (
     AgentState,
     CriticReport,
     FocusArea,
@@ -44,7 +44,7 @@ from nexus.schemas.models import (
     ResearchTask,
     ThreatSurface,
 )
-from nexus.settings import get_settings
+from threatlas.settings import get_settings
 
 # ---------------------------------------------------------------------------
 # OWASP LLM Top 10 (2025 wording)

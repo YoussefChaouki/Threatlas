@@ -1,6 +1,6 @@
 """Pydantic schemas exposed by the Code Analysis MCP server.
 
-Kept self-contained (no import of ``nexus.*``) so this server stays a
+Kept self-contained (no import of ``threatlas.*``) so this server stays a
 standalone package, matching ``mcp_servers/{arxiv,nvd,atlas}``.
 """
 

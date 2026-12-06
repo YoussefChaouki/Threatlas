@@ -5,7 +5,7 @@ from typing import Any
 
 import structlog
 
-from nexus.schemas.models import ThreatPattern
+from threatlas.schemas.models import ThreatPattern
 
 logger = structlog.get_logger(__name__)
 
