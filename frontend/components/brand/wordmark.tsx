@@ -16,7 +16,7 @@ const SIZE: Record<NonNullable<WordmarkProps["size"]>, string> = {
   xl: "text-[56px]",
 };
 
-// Logo #1 — wordmark `nexus_` with a blinking teal caret.
+// Logo #1 — wordmark `threatlas_` with a blinking teal caret.
 // Direct port from Logo.html § 01.
 export function Wordmark({
   className,
@@ -32,9 +32,9 @@ export function Wordmark({
         SIZE[size],
         className,
       )}
-      aria-label="nexus"
+      aria-label="threatlas"
     >
-      nexus
+      threatlas
       <span
         aria-hidden
         className={cn(

@@ -30,7 +30,7 @@ from vector_search import ATLASVectorSearch
 
 logger = structlog.get_logger(__name__)
 
-mcp = FastMCP(name="nexus-mcp-atlas")
+mcp = FastMCP(name="threatlas-mcp-atlas")
 
 _search: ATLASVectorSearch | None = None
 

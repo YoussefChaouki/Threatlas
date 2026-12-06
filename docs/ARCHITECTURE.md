@@ -1,4 +1,6 @@
-# NEXUS — Architecture Document
+# Threatlas — Architecture Document
+
+*Formerly NEXUS. Not affiliated with ThreatModeler or ThreatModeler Nexus.*
 
 **Version:** 1.0 | **Dernière mise à jour:** Phase 0
 
@@ -6,11 +8,11 @@
 
 ## Vue d'ensemble du système
 
-NEXUS est une application Python 3.11+ async composée de plusieurs processus :
+Threatlas est une application Python 3.11+ async composée de plusieurs processus :
 
 ```mermaid
 flowchart TB
-    APP["nexus app (FastAPI + LangGraph)<br/>POST /analyze · GET /analyze/stream (SSE)"]
+    APP["threatlas app (FastAPI + LangGraph)<br/>POST /analyze · GET /analyze/stream (SSE)"]
     subgraph stdio["stdio subprocesses"]
         ARX["MCP arXiv"]
         NVD["MCP NVD"]
@@ -91,7 +93,7 @@ def route_after_critic(state: AgentState) -> Literal["researcher", "writer"]:
 
 ## Agents
 
-### Planner (`src/nexus/agents/planner.py`)
+### Planner (`src/threatlas/agents/planner.py`)
 **Responsabilité :** Décomposer `target_description` en `ResearchTask[]` (4-6 tâches).
 
 **Prompt strategy :**
@@ -105,7 +107,7 @@ def route_after_critic(state: AgentState) -> Literal["researcher", "writer"]:
 
 ---
 
-### Researcher (`src/nexus/agents/researcher.py`)
+### Researcher (`src/threatlas/agents/researcher.py`)
 **Responsabilité :** Exécuter les `ResearchTask[]` en interrogeant les 3 MCP servers en parallèle.
 
 **Flow :**
@@ -129,7 +131,7 @@ Sur les itérations suivantes (re_research), interroge uniquement les sources pe
 
 ---
 
-### Analyst (`src/nexus/agents/analyst.py`)
+### Analyst (`src/threatlas/agents/analyst.py`)
 **Responsabilité :** Synthétiser `FindingResult[]` en `ThreatSurface[]`.
 
 **Flow :**
@@ -142,7 +144,7 @@ Sur les itérations suivantes (re_research), interroge uniquement les sources pe
 
 ---
 
-### Critic (`src/nexus/agents/critic.py`)
+### Critic (`src/threatlas/agents/critic.py`)
 **Responsabilité :** Évaluer la complétude de `ThreatSurface[]` et décider approve vs re_research.
 
 **Checklist d'évaluation :**
@@ -163,7 +165,7 @@ else:
 
 ---
 
-### Writer (`src/nexus/agents/writer.py`)
+### Writer (`src/threatlas/agents/writer.py`)
 **Responsabilité :** Assembler le `ThreatReport` final et le persister.
 
 **Flow :**
@@ -183,7 +185,7 @@ else:
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
-server = Server("nexus-{name}-mcp")
+server = Server("threatlas-{name}-mcp")
 
 @server.tool()
 async def tool_name(param: str) -> str:
@@ -249,7 +251,7 @@ minimal dupliqué volontairement, même convention que les 3 autres servers).
 ### Working Memory (Redis)
 ```
 Purpose:   LangGraph session state
-Key:       nexus:session:{session_id}:checkpoint
+Key:       threatlas:session:{session_id}:checkpoint
 TTL:       3600s
 Library:   redis.asyncio + langgraph.checkpoint.redis.RedisSaver
 ```
@@ -291,14 +293,14 @@ Contenu : 149 ATLAS techniques + 10 OWASP LLM Top 10 (2023) + 10 OWASP LLM Top 1
 @app.post("/analyze", response_model=ThreatReport)
 async def analyze(request: AnalyzeRequest) -> ThreatReport:
     session_id = request.session_id or str(uuid4())
-    result = await run_nexus_pipeline(request.target_description, session_id)
+    result = await run_threatlas_pipeline(request.target_description, session_id)
     return result
 
 # GET /analyze/stream — SSE
 @app.get("/analyze/stream")
 async def analyze_stream(target_description: str, session_id: str | None = None):
     async def event_generator():
-        async for event in stream_nexus_pipeline(target_description, session_id):
+        async for event in stream_threatlas_pipeline(target_description, session_id):
             yield f"data: {event.model_dump_json()}\n\n"
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
@@ -318,12 +320,12 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: nexus
-      POSTGRES_USER: nexus
-      POSTGRES_PASSWORD: nexus
+      POSTGRES_DB: threatlas
+      POSTGRES_USER: threatlas
+      POSTGRES_PASSWORD: threatlas
     volumes: [postgres_data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nexus"]
+      test: ["CMD-SHELL", "pg_isready -U threatlas"]
       interval: 5s
 
   redis:
@@ -382,7 +384,7 @@ jobs:
       redis:
         image: redis:7-alpine
     steps:
-      - run: pytest tests/ -m "not integration" --cov=src/nexus --cov-fail-under=80 --cov-report=xml
+      - run: pytest tests/ -m "not integration" --cov=src/threatlas --cov-fail-under=80 --cov-report=xml
       - uses: codecov/codecov-action@v3
 
   integration:

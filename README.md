@@ -1,12 +1,14 @@
-# NEXUS — Multi-agent AI Vulnerability Intelligence
+# Threatlas — Multi-agent AI Vulnerability Intelligence
 
-[![CI](https://github.com/YoussefChaouki/Nexus/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefChaouki/Nexus/actions/workflows/ci.yml)
+[![CI](https://github.com/YoussefChaouki/Threatlas/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefChaouki/Threatlas/actions/workflows/ci.yml)
 ![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1c3c3c)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow)
 
-Describe an AI deployment in plain English — NEXUS returns a structured
+*Formerly NEXUS. Not affiliated with ThreatModeler or ThreatModeler Nexus.*
+
+Describe an AI deployment in plain English — Threatlas returns a structured
 **ThreatReport**: attack surfaces with calibrated severity, CVE references,
 arXiv papers, MITRE ATLAS techniques, OWASP LLM Top 10 mapping, and
 mitigations. Five specialized agents research, synthesize, and *criticize*
@@ -19,7 +21,7 @@ deterministically-computed threshold.
 
 A single "you are a security expert" prompt produces plausible-sounding but
 shallow threat models: no evidence, flat severity, and whatever OWASP
-categories the model happens to remember. NEXUS splits the job across five
+categories the model happens to remember. Threatlas splits the job across five
 LangGraph nodes sharing one typed `AgentState`, with a bounded feedback loop
 between Critic and Researcher:
 
@@ -72,13 +74,13 @@ the run). `Code Analysis` is registered and independently testable but not
 yet wired into the Researcher's automatic fan-out — call it directly via
 its MCP tools for now.
 
-## Evaluation — NEXUS vs a single prompt
+## Evaluation — Threatlas vs a single prompt
 
 Measured by `scripts/compare_baseline.py` against live GPT-4o on the 5-target
 benchmark in `tests/eval/architectures.py` (same extractors and metrics for
 both strategies — full table in [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)):
 
-| Metric | NEXUS | Single-prompt baseline |
+| Metric | Threatlas | Single-prompt baseline |
 |--------|-------|------------------------|
 | Expected threat-surface coverage (mean) | **80.0%** | 26.7% |
 | OWASP LLM Top 10 category coverage (mean) | 80.0% | 93.3%* |
@@ -101,11 +103,11 @@ defaulting to HIGH.
 
 ## Architecture
 
-- **Agents** (`src/nexus/agents/`) — five async LangGraph nodes sharing a
+- **Agents** (`src/threatlas/agents/`) — five async LangGraph nodes sharing a
   typed `AgentState`; state is never mutated, every node returns a new dict.
   The Critic→Researcher feedback loop is bounded by `max_iterations=3` with
   a force-approve guardrail.
-- **Memory** (`src/nexus/memory/`) — three layers: Redis checkpointing
+- **Memory** (`src/threatlas/memory/`) — three layers: Redis checkpointing
   (working), pgvector episodic store of past report summaries (the Planner
   retrieves similar architectures), and a read-only pgvector semantic library
   of ATLAS/OWASP patterns ingested by `scripts/ingest_patterns.py`.
@@ -124,7 +126,7 @@ defaulting to HIGH.
 ## Quick start
 
 ```bash
-git clone https://github.com/YoussefChaouki/Nexus.git && cd Nexus
+git clone https://github.com/YoussefChaouki/Threatlas.git && cd Threatlas
 cp .env.example .env          # set OPENAI_API_KEY (Langfuse keys optional)
 docker compose up -d          # postgres (pgvector) + redis + api on :8000
 
@@ -141,7 +143,7 @@ Local development: `make dev` (API with reload), `make ci` (ruff + mypy
 ## Project structure
 
 ```
-src/nexus/
+src/threatlas/
 ├── agents/          planner · researcher · analyst · critic · writer
 ├── graph/           LangGraph StateGraph, routing, SSE streaming
 ├── memory/          working (Redis) · episodic & semantic (pgvector)
@@ -164,9 +166,9 @@ Key choices are documented as ADRs in [`docs/adr/`](docs/adr/), notably:
 
 ## What's next
 
-NEXUS is the research stage of a three-project AI-security arc:
+Threatlas is the research stage of a three-project AI-security arc:
 
-1. **NEXUS** *(this repo)* — threat intelligence: what can go wrong, with evidence.
+1. **Threatlas** *(this repo)* — threat intelligence: what can go wrong, with evidence.
 2. **ThreatRAG** — knowledge graph linking surfaces, techniques and mitigations across reports.
 3. **RedTeamForge** — execution: turning surfaces into reproducible red-team scenarios.
 

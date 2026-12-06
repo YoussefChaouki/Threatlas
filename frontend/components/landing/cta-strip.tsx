@@ -32,11 +32,11 @@ export function CtaStrip() {
             href="/analyze"
             className="inline-flex items-center gap-[10px] px-[22px] py-[13px] font-mono text-[12px] uppercase tracking-[0.14em] font-semibold border border-accent text-accent bg-accent/[0.07] transition-colors duration-100 hover:bg-accent hover:text-bg"
           >
-            ▶ Launch nexus
+            ▶ Launch threatlas
             <kbd className="text-[10px] border border-current px-[5px] py-px opacity-60">⌘↵</kbd>
           </Link>
           <a
-            href="https://github.com/YoussefChaouki/Nexus"
+            href="https://github.com/YoussefChaouki/Threatlas"
             target="_blank"
             rel="noreferrer noopener"
             className="inline-flex items-center gap-[10px] px-[22px] py-[13px] font-mono text-[12px] uppercase tracking-[0.14em] font-medium border border-border-emph text-fg transition-colors duration-100 hover:border-fg-muted hover:bg-bg-elev"

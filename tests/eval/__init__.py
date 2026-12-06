@@ -1,4 +1,4 @@
-"""NEXUS evaluation harness (Sprint 9, S9.T1).
+"""Threatlas evaluation harness (Sprint 9, S9.T1).
 
 Measures OWASP LLM Top 10 coverage and threat-surface coverage of the
 full multi-agent pipeline, and compares it against a single-prompt

@@ -1,8 +1,8 @@
 """Pydantic schemas exposed by the NVD MCP server.
 
-Mirrors :class:`nexus.schemas.models.CVEEntry` and ``MCPToolError`` so that
+Mirrors :class:`threatlas.schemas.models.CVEEntry` and ``MCPToolError`` so that
 this MCP server stays a standalone package with no dependency on the
-NEXUS application code.
+Threatlas application code.
 """
 
 from pydantic import BaseModel, Field

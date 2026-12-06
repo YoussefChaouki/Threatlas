@@ -20,7 +20,7 @@
 |--------|-----------------|
 | Web scraping générique | Tool natif LangGraph suffisant, zéro valeur ajoutée, fait par tout le monde |
 | MITRE ATT&CK générique | Trop généraliste — ATLAS est l'équivalent AI-specific, plus pertinent |
-| Exploit DB | Overlap avec RedTeamForge, hors scope NEXUS |
+| Exploit DB | Overlap avec RedTeamForge, hors scope Threatlas |
 | Code Analysis (AST/semgrep) | Sprint 8 stretch only — valeur réelle mais pas critique |
 
 ## Architecture des MCP servers
@@ -33,4 +33,4 @@ Chaque server est un processus Python standalone (stdio transport). Cette approc
 
 ## Connexion depuis les agents
 
-Via `mcp.client.ClientSession` (stdio). Le `MCPClient` wrapper dans `src/nexus/mcp/client.py` gère le connection pooling et la gestion d'erreurs standardisée (retourne `MCPError` JSON, jamais d'exception non catchée).
+Via `mcp.client.ClientSession` (stdio). Le `MCPClient` wrapper dans `src/threatlas/mcp/client.py` gère le connection pooling et la gestion d'erreurs standardisée (retourne `MCPError` JSON, jamais d'exception non catchée).

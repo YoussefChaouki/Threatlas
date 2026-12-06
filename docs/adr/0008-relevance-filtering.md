@@ -17,7 +17,7 @@ Filtre à deux étages, conservateur par défaut.
 
 ### Étage 1 — Researcher (deux seuils)
 
-Dans `src/nexus/agents/researcher.py`, ajout d'un `_filter_findings` exécuté juste après `_score_findings` :
+Dans `src/threatlas/agents/researcher.py`, ajout d'un `_filter_findings` exécuté juste après `_score_findings` :
 
 | Seuil | Source | Default | Réglable via |
 |-------|--------|---------|--------------|

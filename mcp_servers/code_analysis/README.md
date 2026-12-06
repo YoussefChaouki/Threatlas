@@ -1,6 +1,6 @@
-# nexus-mcp-code-analysis
+# threatlas-mcp-code-analysis
 
-Code / config analysis MCP server. Lets NEXUS reason about the actual
+Code / config analysis MCP server. Lets Threatlas reason about the actual
 dependencies, source, and infra config of a target architecture instead of
 only its free-text description.
 

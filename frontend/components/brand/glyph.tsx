@@ -20,11 +20,11 @@ interface GlyphProps {
 //   analyst    teal    #5ed4c1
 //   critic     coral   #ff8a7e
 //   writer     lime    #9ee87a
-export function NexusGlyph({
+export function ThreatlasGlyph({
   className,
   variant = "compact",
   size,
-  title = "nexus",
+  title = "threatlas",
 }: GlyphProps) {
   if (variant === "wide") {
     return (

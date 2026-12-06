@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from nexus.agents.planner import PlannerAgent
-from nexus.exceptions import AgentError
-from nexus.schemas.models import (
+from threatlas.agents.planner import PlannerAgent
+from threatlas.exceptions import AgentError
+from threatlas.schemas.models import (
     AgentState,
     FocusArea,
     Priority,

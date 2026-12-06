@@ -1,6 +1,6 @@
-# Nexus // Frontend
+# Threatlas // Frontend
 
-Next.js 14 frontend for the NEXUS multi-agent threat-surface analyzer.
+Next.js 14 frontend for the Threatlas multi-agent threat-surface analyzer.
 
 Aesthetic: **threat intel terminal**. Dark-only, monospace-only (JetBrains Mono),
 hairlines instead of cards-with-shadows, zero border-radius, dense rows in
@@ -24,7 +24,7 @@ generous negative space. Design tokens live in `tailwind.config.ts` +
   `class-variance-authority` + `clsx` + `tailwind-merge`. No shadcn install — every
   primitive matches the design system 1:1 instead of fighting defaults.
 - **Zod** schemas in `lib/schemas.ts` mirror the Pydantic models in
-  `src/nexus/schemas/models.py` (single source of truth, no drift on parsing).
+  `src/threatlas/schemas/models.py` (single source of truth, no drift on parsing).
 - **EventSource** (browser-native) for the SSE consumer in
   `lib/use-analyze-stream.ts`. No third-party SSE lib.
 
@@ -32,16 +32,16 @@ generous negative space. Design tokens live in `tailwind.config.ts` +
 
 ```bash
 cd frontend
-cp .env.local.example .env.local         # NEXT_PUBLIC_NEXUS_API_URL=http://localhost:8000
+cp .env.local.example .env.local         # NEXT_PUBLIC_THREATLAS_API_URL=http://localhost:8000
 npm install
 npm run dev                              # → http://localhost:3000
 ```
 
 The FastAPI backend must be running on the URL set in `.env.local`. Start it
-from the repo root with `make dev` (or `uvicorn nexus.api.main:app --reload`).
+from the repo root with `make dev` (or `uvicorn threatlas.api.main:app --reload`).
 
 CORS on the backend already whitelists `http://localhost:3000`
-(see `src/nexus/api/main.py`).
+(see `src/threatlas/api/main.py`).
 
 ## Scripts
 
@@ -107,7 +107,7 @@ keeping the design system's "one hue per agent" rule.
 
 - `GET /reports` (list) does not exist yet — the history page is a styled
   empty-state. One small async function on `EpisodicMemory` and a route in
-  `src/nexus/api/main.py` will unblock it.
+  `src/threatlas/api/main.py` will unblock it.
 - The persisted summary intentionally omits per-surface evidence and
   mitigations (by design: episodic memory stores `ThreatReportSummary`, not
   the full report). The "Top attack vectors" section therefore renders flat

@@ -4,17 +4,17 @@ from typing import cast
 
 import pytest
 
-from nexus.graph.edges import route_after_critic
-from nexus.graph.graph import build_graph
-from nexus.graph.state import AgentState
-from nexus.schemas.models import (
+from threatlas.graph.edges import route_after_critic
+from threatlas.graph.graph import build_graph
+from threatlas.graph.state import AgentState
+from threatlas.schemas.models import (
     CriticReport,
     FocusArea,
     Priority,
     Recommendation,
     ResearchTask,
 )
-from nexus.settings import get_settings
+from threatlas.settings import get_settings
 
 _MAX_ITERATIONS = get_settings().max_iterations
 

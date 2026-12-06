@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "nexus-mcp-code-analysis"
+name = "threatlas-mcp-code-analysis"
 version = "0.1.0"
-description = "Code/config analysis MCP server for the NEXUS multi-agent threat analysis pipeline"
+description = "Code/config analysis MCP server for the Threatlas multi-agent threat analysis pipeline"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=0.9",
@@ -26,7 +26,7 @@ dev = [
 ]
 
 [project.scripts]
-nexus-mcp-code-analysis = "server:main"
+threatlas-mcp-code-analysis = "server:main"
 
 [tool.setuptools]
 py-modules = ["server", "dependency_scanner", "pattern_detector", "attack_surface", "schemas"]

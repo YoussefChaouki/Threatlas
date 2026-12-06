@@ -1,4 +1,4 @@
-"""Tests for ``nexus.settings``."""
+"""Tests for ``threatlas.settings``."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from typing import Any
 
 from pydantic import SecretStr
 
-import nexus.settings as settings_module
-from nexus.settings import Settings, get_settings
+import threatlas.settings as settings_module
+from threatlas.settings import Settings, get_settings
 
 
 def test_settings_constructs_with_required_fields(monkeypatch: Any) -> None:

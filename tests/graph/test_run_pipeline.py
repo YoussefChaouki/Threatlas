@@ -1,4 +1,4 @@
-"""Tests for ``nexus.graph.graph.run_pipeline``.
+"""Tests for ``threatlas.graph.graph.run_pipeline``.
 
 The pipeline orchestration is exercised without booting the real
 agents: ``build_graph`` is patched to return a stub whose ``ainvoke``
@@ -15,8 +15,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from nexus.exceptions import AgentError
-from nexus.graph.graph import run_pipeline
+from threatlas.exceptions import AgentError
+from threatlas.graph.graph import run_pipeline
 
 
 def _stub_compiled_with_state(state: dict[str, Any]) -> Any:
@@ -32,7 +32,7 @@ async def test_run_pipeline_returns_report_from_terminal_state(
     terminal_state = {"threat_report": report}
 
     with patch(
-        "nexus.graph.graph.build_graph",
+        "threatlas.graph.graph.build_graph",
         return_value=_stub_compiled_with_state(terminal_state),
     ):
         result = await run_pipeline("FastAPI + pgvector RAG, OpenAI, no auth", session_id="s-1")
@@ -46,7 +46,7 @@ async def test_run_pipeline_generates_session_id_when_omitted(
     report = sample_threat_report()
     stub = _stub_compiled_with_state({"threat_report": report})
 
-    with patch("nexus.graph.graph.build_graph", return_value=stub):
+    with patch("threatlas.graph.graph.build_graph", return_value=stub):
         await run_pipeline("a target architecture description for the pipeline")
 
     # ``ainvoke`` was given (state, config); the seeded state must carry
@@ -61,6 +61,6 @@ async def test_run_pipeline_generates_session_id_when_omitted(
 
 async def test_run_pipeline_raises_when_terminal_state_lacks_report() -> None:
     stub = _stub_compiled_with_state({"threat_report": None})
-    with patch("nexus.graph.graph.build_graph", return_value=stub):
+    with patch("threatlas.graph.graph.build_graph", return_value=stub):
         with pytest.raises(AgentError, match="completed without a ThreatReport"):
             await run_pipeline("a target architecture description for the pipeline")

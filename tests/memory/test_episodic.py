@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from nexus.exceptions import MemoryLayerError
-from nexus.memory.episodic import _EMBEDDING_DIM, EpisodicMemory
-from nexus.schemas.models import FocusArea, ThreatReportSummary
+from threatlas.exceptions import MemoryLayerError
+from threatlas.memory.episodic import _EMBEDDING_DIM, EpisodicMemory
+from threatlas.schemas.models import FocusArea, ThreatReportSummary
 
 
 @pytest.fixture()
@@ -146,7 +146,7 @@ async def test_list_recent_returns_rows_in_order(
 async def test_list_recent_applies_severity_filter(
     mock_pool: tuple[MagicMock, AsyncMock],
 ) -> None:
-    from nexus.schemas.models import Severity
+    from threatlas.schemas.models import Severity
 
     pool, conn = mock_pool
     conn.fetch.return_value = []
@@ -163,7 +163,7 @@ async def test_list_recent_applies_severity_filter(
 async def test_list_recent_applies_focus_area_filter(
     mock_pool: tuple[MagicMock, AsyncMock],
 ) -> None:
-    from nexus.schemas.models import FocusArea
+    from threatlas.schemas.models import FocusArea
 
     pool, conn = mock_pool
     conn.fetch.return_value = []

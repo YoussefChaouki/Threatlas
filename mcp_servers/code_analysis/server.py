@@ -31,7 +31,7 @@ from schemas import MCPToolError
 
 logger = structlog.get_logger(__name__)
 
-mcp = FastMCP(name="nexus-mcp-code-analysis")
+mcp = FastMCP(name="threatlas-mcp-code-analysis")
 
 
 def _error_json(exc: Exception, error_type: str, *, retryable: bool = False) -> str:

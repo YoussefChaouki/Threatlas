@@ -1,9 +1,9 @@
-"""Tests for src/nexus/schemas/models.py."""
+"""Tests for src/threatlas/schemas/models.py."""
 
 import pytest
 from pydantic import ValidationError
 
-from nexus.schemas.models import (
+from threatlas.schemas.models import (
     AgentState,
     AnalyzeRequest,
     ArxivPaper,

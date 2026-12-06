@@ -10,9 +10,11 @@ export function LandingHero() {
         <Meta label="DOMAIN" value="ai security" />
       </div>
 
-      {/* Giant wordmark — clamps from 80px on phone to 220px on wide screens. */}
-      <h1 className="m-0 font-mono font-semibold text-fg flex items-baseline mb-ds-6 leading-[0.86] tracking-[-0.045em] text-[clamp(80px,16vw,220px)]">
-        nexus
+      {/* Giant wordmark — clamps from 40px on phone to 220px on wide screens.
+          "threatlas_" is ~5.55em wide in mono; 13vw keeps it inside the
+          px-ds-6 gutters down to a 320px viewport. */}
+      <h1 className="m-0 font-mono font-semibold text-fg flex items-baseline mb-ds-6 leading-[0.86] tracking-[-0.045em] text-[clamp(40px,13vw,220px)]">
+        threatlas
         <span
           aria-hidden
           className="text-accent font-light animate-blink ml-[0.04em]"
@@ -37,7 +39,7 @@ export function LandingHero() {
         >
           The interesting attack surfaces in AI systems don't live in the model.
           They live at the seams, where retrieval meets context, where tools
-          meet agency, where evidence meets trust. Nexus maps the seams.
+          meet agency, where evidence meets trust. Threatlas maps the seams.
         </p>
         <div className="text-[10.5px] uppercase tracking-[0.14em] text-fg-faint">
           <strong className="text-fg-muted font-medium mr-1">Design rationale</strong>

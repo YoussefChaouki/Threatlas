@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/cn";
-import { NexusGlyph } from "./brand/glyph";
+import { ThreatlasGlyph } from "./brand/glyph";
 import { Wordmark } from "./brand/wordmark";
 
 const TABS = [
@@ -25,7 +25,7 @@ export function Nav() {
     >
       <div className="max-w-[1320px] mx-auto px-ds-6 py-ds-3 flex items-center gap-ds-5 flex-wrap">
         <Link href="/" className="flex items-center gap-ds-3 group">
-          <NexusGlyph variant="compact" size={26} />
+          <ThreatlasGlyph variant="compact" size={26} />
           <Wordmark size="md" blink />
           <span className="hidden md:inline text-[10.5px] text-fg-faint uppercase tracking-[0.1em] font-normal ml-ds-1">
             {"// threat surface analyzer · v0.7.1"}

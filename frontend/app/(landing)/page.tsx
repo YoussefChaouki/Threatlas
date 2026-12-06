@@ -10,7 +10,7 @@ import { BuiltOn } from "@/components/landing/built-on";
 import { CtaStrip } from "@/components/landing/cta-strip";
 import { LandingFooter } from "@/components/landing/landing-footer";
 
-// Marketing-shaped landing for nexus.
+// Marketing-shaped landing for threatlas.
 // The actual product UI lives at /analyze (prompt input), /runs/[id]
 // (live SSE), /reports/[id] (report viewer) and /history.
 export default function LandingPage() {

@@ -1,7 +1,7 @@
 """Shared fixtures and helpers for the agent test suite.
 
 Currently exposes :class:`ControllableCriticStub` — a deterministic stand-in
-for :class:`nexus.agents.critic.CriticAgent` whose recommendations are
+for :class:`threatlas.agents.critic.CriticAgent` whose recommendations are
 driven by a queue. The stub lets the feedback-loop tests exercise the
 real ``route_after_critic`` logic without depending on the real LLM
 Critic (still planned for S5.T2).
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from nexus.schemas.models import (
+from threatlas.schemas.models import (
     AgentState,
     CriticReport,
     FocusArea,

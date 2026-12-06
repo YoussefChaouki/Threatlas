@@ -1,4 +1,4 @@
-"""Tests for the NEXUS MCP client wrapper.
+"""Tests for the Threatlas MCP client wrapper.
 
 Stdio sessions are stubbed out completely: tests inject a fake
 ``ClientSession`` straight into :class:`MCPClient` so we never spawn a
@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from mcp.types import CallToolResult, TextContent
 
-from nexus.exceptions import MCPClientError
-from nexus.mcp import TOOL_REGISTRY, MCPClient, get_server_for_tool
+from threatlas.exceptions import MCPClientError
+from threatlas.mcp import TOOL_REGISTRY, MCPClient, get_server_for_tool
 
 
 class _FakeSession:
