@@ -23,7 +23,8 @@ Renommer le projet de NEXUS en **Threatlas** partout dans le dépôt :
 - frontend : `threatlas-frontend`, `ThreatlasGlyph`, wordmark, variable
   `NEXT_PUBLIC_THREATLAS_API_URL`.
 
-Restent inchangés : l'URL du dépôt GitHub (`YoussefChaouki/Nexus`) et le nom du dossier local.
+Le dépôt GitHub est renommé `YoussefChaouki/Threatlas` ; GitHub redirige l'ancienne URL
+`YoussefChaouki/Nexus`. Seul le nom du dossier local reste inchangé.
 
 ## Conséquences
 

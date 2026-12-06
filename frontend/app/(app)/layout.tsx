@@ -17,7 +17,7 @@ export default function AppLayout({
           © {new Date().getFullYear()} youssef chaouki
           <span className="text-fg-faint/60 mx-ds-2" aria-hidden>·</span>
           <a
-            href="https://github.com/YoussefChaouki/Nexus"
+            href="https://github.com/YoussefChaouki/Threatlas"
             target="_blank"
             rel="noreferrer noopener"
             className="text-fg-faint hover:text-accent border-b border-dotted border-current transition-colors"
