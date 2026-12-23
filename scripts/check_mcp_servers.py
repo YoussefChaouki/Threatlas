@@ -36,11 +36,10 @@ async def list_server_tools(server_dir: Path) -> set[str]:
                 return {tool.name for tool in (await session.list_tools()).tools}
 
 
-async def main(servers_dir: Path) -> int:
+async def main(server_dirs: list[Path]) -> int:
     """Check every server; return a non-zero exit code if any fails to start."""
-    server_dirs = sorted(p.parent for p in servers_dir.glob("*/server.py"))
     if not server_dirs:
-        print(f"no MCP server found under {servers_dir}")
+        print("no MCP server found")
         return 1
     failed = 0
     for server_dir in server_dirs:
@@ -56,4 +55,4 @@ async def main(servers_dir: Path) -> int:
 
 if __name__ == "__main__":
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else _DEFAULT_DIR
-    sys.exit(asyncio.run(main(target)))
+    sys.exit(asyncio.run(main(sorted(p.parent for p in target.glob("*/server.py")))))

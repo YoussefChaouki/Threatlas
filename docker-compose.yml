@@ -43,10 +43,6 @@ services:
       # postgres/redis siblings.
       REDIS_URL: redis://redis:6379
       POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@postgres:5432/threatlas
-      # `pip install .` (this image) copies threatlas/ into site-packages, so
-      # the dev-mode path guess in _default_server_configs() no longer
-      # resolves to the repo root — point it at the bundled scripts below.
-      MCP_SERVERS_DIR: /app/mcp_servers
     depends_on:
       postgres:
         condition: service_healthy
@@ -59,17 +55,12 @@ services:
   # for OpenAI embedding calls on every boot. Invoke explicitly:
   #     docker compose --profile setup up init
   init:
-    image: python:3.11-slim
-    working_dir: /app
-    volumes:
-      - .:/app
+    build: .
+    command: ["python", "scripts/ingest_patterns.py"]
     env_file:
       - .env
     environment:
       POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@postgres:5432/threatlas
-    command: >
-      sh -c "pip install --quiet -e . &&
-             python scripts/ingest_patterns.py"
     depends_on:
       postgres:
         condition: service_healthy
