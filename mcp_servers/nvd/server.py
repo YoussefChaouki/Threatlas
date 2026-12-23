@@ -17,6 +17,7 @@ Every tool returns a JSON string. On failure the JSON is an
 from __future__ import annotations
 
 import asyncio
+import sys
 
 import structlog
 from client import NVDAPIError, NVDClient
@@ -107,6 +108,8 @@ async def search_by_product(cpe_name: str, max_results: int = 10) -> str:
 
 def main() -> None:
     """Entry point: run the MCP server over stdio."""
+    # stdout carries the MCP protocol: a log line there corrupts the stream.
+    structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
     asyncio.run(mcp.run_stdio_async())
 
 

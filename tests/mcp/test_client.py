@@ -141,7 +141,7 @@ async def test_aclose_clears_pool() -> None:
     await client.aclose()
 
     assert client._sessions == {}  # type: ignore[attr-defined]
-    assert client._exit_stacks == {}  # type: ignore[attr-defined]
+    assert client._owners == {}  # type: ignore[attr-defined]
 
 
 async def test_async_context_manager_closes_pool() -> None:
@@ -155,17 +155,16 @@ async def test_async_context_manager_closes_pool() -> None:
 
 
 async def test_aclose_swallows_stack_close_errors() -> None:
-    """A failing AsyncExitStack must not propagate out of aclose()."""
-    from contextlib import AsyncExitStack
+    """A failing session owner must not propagate out of aclose()."""
     from unittest.mock import AsyncMock
 
     client = MCPClient()
-    stack = AsyncExitStack()
-    stack.aclose = AsyncMock(side_effect=RuntimeError("boom"))  # type: ignore[method-assign]
-    client._exit_stacks["arxiv"] = stack  # type: ignore[assignment]
+    owner = AsyncMock()
+    owner.aclose.side_effect = RuntimeError("boom")
+    client._owners["arxiv"] = owner  # type: ignore[assignment]
     client._sessions["arxiv"] = _FakeSession()  # type: ignore[assignment]
 
-    # Must not raise; pool is cleared regardless of the stack failure.
+    # Must not raise; pool is cleared regardless of the close failure.
     await client.aclose()
     assert client._sessions == {}  # type: ignore[attr-defined]
 

@@ -16,7 +16,6 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-from contextlib import AsyncExitStack
 from pathlib import Path
 from types import TracebackType
 from typing import Any
@@ -50,7 +49,7 @@ class MCPClient:
             dict(server_configs) if server_configs is not None else _default_server_configs()
         )
         self._sessions: dict[str, ClientSession] = {}
-        self._exit_stacks: dict[str, AsyncExitStack] = {}
+        self._owners: dict[str, _SessionOwner] = {}
         self._lock = asyncio.Lock()
 
     async def __aenter__(self) -> MCPClient:
@@ -102,12 +101,12 @@ class MCPClient:
     async def aclose(self) -> None:
         """Tear down every pooled session."""
         async with self._lock:
-            stacks = list(self._exit_stacks.values())
-            self._exit_stacks.clear()
+            owners = list(self._owners.values())
+            self._owners.clear()
             self._sessions.clear()
-        for stack in stacks:
+        for owner in owners:
             try:
-                await stack.aclose()
+                await owner.aclose()
             except Exception as exc:
                 logger.warning("mcp_session_close_failed", error=str(exc))
 
@@ -117,19 +116,57 @@ class MCPClient:
             if session is not None:
                 return session
 
-            params = self._server_configs[server_name]
-            stack = AsyncExitStack()
-            try:
-                read, write = await stack.enter_async_context(stdio_client(params))
-                session = await stack.enter_async_context(ClientSession(read, write))
-                await session.initialize()
-            except Exception:
-                await stack.aclose()
-                raise
-
-            self._exit_stacks[server_name] = stack
+            owner = _SessionOwner(self._server_configs[server_name])
+            session = await owner.start()
+            self._owners[server_name] = owner
             self._sessions[server_name] = session
             return session
+
+
+class _SessionOwner:
+    """Opens and closes one MCP session from a single dedicated task.
+
+    The SDK's context managers hold anyio cancel scopes, which must be exited
+    by the task that entered them. The Researcher opens sessions from its
+    fan-out tasks and closes them from the node itself; without a dedicated
+    owner anyio refuses to close them and the server is never shut down cleanly.
+    """
+
+    def __init__(self, params: StdioServerParameters) -> None:
+        self._params = params
+        self._stop = asyncio.Event()
+        self._ready: asyncio.Future[ClientSession] | None = None
+        self._task: asyncio.Task[None] | None = None
+
+    async def start(self) -> ClientSession:
+        """Launch the server and return its initialized session."""
+        self._ready = asyncio.get_running_loop().create_future()
+        self._task = asyncio.create_task(self._run(self._ready))
+        try:
+            return await asyncio.shield(self._ready)
+        except asyncio.CancelledError:
+            self._task.cancel()
+            raise
+
+    async def aclose(self) -> None:
+        """Ask the owning task to close the session and wait for it."""
+        self._stop.set()
+        if self._task is not None:
+            await self._task
+
+    async def _run(self, ready: asyncio.Future[ClientSession]) -> None:
+        try:
+            async with (
+                stdio_client(self._params) as (read, write),
+                ClientSession(read, write) as session,
+            ):
+                await session.initialize()
+                ready.set_result(session)
+                await self._stop.wait()
+        except Exception as exc:
+            if ready.done():
+                raise
+            ready.set_exception(exc)
 
 
 def _extract_text(result: CallToolResult) -> str:

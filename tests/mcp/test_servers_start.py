@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 
 import pytest
+from structlog.testing import capture_logs
 
 from scripts.check_mcp_servers import list_server_tools
 from threatlas.mcp import TOOL_REGISTRY
-from threatlas.mcp.client import _default_server_configs
+from threatlas.mcp.client import MCPClient, _default_server_configs
 from threatlas.settings import Settings
 
 _SERVERS_DIR = Path(__file__).resolve().parents[2] / "mcp_servers"
@@ -31,3 +33,12 @@ def test_servers_receive_only_the_credentials_they_need(
     assert configs["atlas"].env == {"OPENAI_API_KEY": "sk-openai"}
     assert configs["nvd"].env == {"NVD_API_KEY": "nvd-key"}
     assert configs["arxiv"].env == {}
+
+
+async def test_sessions_opened_in_a_fan_out_task_close_cleanly() -> None:
+    """The Researcher opens sessions in gather() children and closes them outside."""
+    client = MCPClient()
+    await asyncio.gather(client._get_session("arxiv"), client._get_session("nvd"))
+    with capture_logs() as logs:
+        await client.aclose()
+    assert logs == []
