@@ -1,12 +1,12 @@
-"""Tests for ``threatlas.graph.streaming.stream_pipeline_events``."""
+"""Tests for ``mirador.graph.streaming.stream_pipeline_events``."""
 
 from __future__ import annotations
 
 from typing import Any
 from unittest.mock import MagicMock, patch
 
-from threatlas.graph.streaming import _summarise_node_state, stream_pipeline_events
-from threatlas.schemas.models import AgentEvent
+from mirador.graph.streaming import _summarise_node_state, stream_pipeline_events
+from mirador.schemas.models import AgentEvent
 
 
 async def _drain(stream: Any) -> list[AgentEvent]:
@@ -37,7 +37,7 @@ async def test_stream_emits_started_node_completed_events() -> None:
     ]
 
     with patch(
-        "threatlas.graph.streaming.build_graph",
+        "mirador.graph.streaming.build_graph",
         return_value=_stub_compiled(chunks),
     ):
         events = await _drain(
@@ -65,7 +65,7 @@ async def test_stream_funnels_errors_into_terminal_event() -> None:
 
             return gen()
 
-    with patch("threatlas.graph.streaming.build_graph", return_value=_BrokenStub()):
+    with patch("mirador.graph.streaming.build_graph", return_value=_BrokenStub()):
         events = await _drain(
             stream_pipeline_events(
                 "A long-enough target description for the streaming pipeline.",

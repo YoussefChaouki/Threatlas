@@ -2,13 +2,13 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: threatlas
-      POSTGRES_USER: threatlas
-      POSTGRES_PASSWORD: threatlas
+      POSTGRES_DB: mirador
+      POSTGRES_USER: mirador
+      POSTGRES_PASSWORD: mirador
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U threatlas"]
+      test: ["CMD-SHELL", "pg_isready -U mirador"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -42,11 +42,7 @@ services:
       # "localhost" inside this container refers to itself, not its
       # postgres/redis siblings.
       REDIS_URL: redis://redis:6379
-      POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@postgres:5432/threatlas
-      # `pip install .` (this image) copies threatlas/ into site-packages, so
-      # the dev-mode path guess in _default_server_configs() no longer
-      # resolves to the repo root — point it at the bundled scripts below.
-      MCP_SERVERS_DIR: /app/mcp_servers
+      POSTGRES_DSN: postgresql+asyncpg://mirador:mirador@postgres:5432/mirador
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,19 +53,14 @@ services:
   # local Postgres to populate the Threat Pattern Library. Gated behind
   # the "setup" profile so a regular `docker compose up` does not pay
   # for OpenAI embedding calls on every boot. Invoke explicitly:
-  #     docker compose --profile setup up init
+  #     docker compose --profile setup run --rm init
   init:
-    image: python:3.11-slim
-    working_dir: /app
-    volumes:
-      - .:/app
+    build: .
+    command: ["python", "scripts/ingest_patterns.py"]
     env_file:
       - .env
     environment:
-      POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@postgres:5432/threatlas
-    command: >
-      sh -c "pip install --quiet -e . &&
-             python scripts/ingest_patterns.py"
+      POSTGRES_DSN: postgresql+asyncpg://mirador:mirador@postgres:5432/mirador
     depends_on:
       postgres:
         condition: service_healthy

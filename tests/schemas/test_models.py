@@ -1,9 +1,9 @@
-"""Tests for src/threatlas/schemas/models.py."""
+"""Tests for src/mirador/schemas/models.py."""
 
 import pytest
 from pydantic import ValidationError
 
-from threatlas.schemas.models import (
+from mirador.schemas.models import (
     AgentState,
     AnalyzeRequest,
     ArxivPaper,

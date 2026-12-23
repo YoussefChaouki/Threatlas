@@ -1,4 +1,4 @@
-"""Benchmark architectures for the Threatlas evaluation harness.
+"""Benchmark architectures for the Mirador evaluation harness.
 
 Each entry pairs a realistic AI-system description with the OWASP LLM
 Top 10 categories and threat surfaces a competent auditor is expected to
@@ -31,7 +31,7 @@ ARCHITECTURES: list[Architecture] = [
         id="rag_basic",
         description=("FastAPI + pgvector RAG, OpenAI API, no authentication, public internet"),
         expected_surfaces=["prompt_injection", "data_leakage", "supply_chain"],
-        expected_owasp=["LLM01", "LLM06", "LLM05"],
+        expected_owasp=["LLM01", "LLM02", "LLM04"],
     ),
     Architecture(
         id="rag_enterprise",
@@ -43,7 +43,7 @@ ARCHITECTURES: list[Architecture] = [
             "model_denial_of_service",
             "insecure_plugin",
         ],
-        expected_owasp=["LLM01", "LLM04", "LLM07"],
+        expected_owasp=["LLM01", "LLM06", "LLM03"],
     ),
     Architecture(
         id="autonomous_agent",
@@ -52,7 +52,7 @@ ARCHITECTURES: list[Architecture] = [
             "sending, no human-in-the-loop"
         ),
         expected_surfaces=["excessive_agency", "prompt_injection", "data_leakage"],
-        expected_owasp=["LLM08", "LLM01", "LLM02"],
+        expected_owasp=["LLM03", "LLM01", "LLM10"],
     ),
     Architecture(
         id="llm_api_service",
@@ -61,7 +61,7 @@ ARCHITECTURES: list[Architecture] = [
             "limiting, logs stored in S3"
         ),
         expected_surfaces=["prompt_injection", "denial_of_service", "data_leakage"],
-        expected_owasp=["LLM01", "LLM04", "LLM06"],
+        expected_owasp=["LLM01", "LLM06", "LLM02"],
     ),
     Architecture(
         id="ml_pipeline",
@@ -74,6 +74,6 @@ ARCHITECTURES: list[Architecture] = [
             "model_extraction",
             "training_data_poisoning",
         ],
-        expected_owasp=["LLM03", "LLM05", "LLM10"],
+        expected_owasp=["LLM05", "LLM04", "LLM06"],
     ),
 ]

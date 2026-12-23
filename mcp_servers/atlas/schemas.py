@@ -1,7 +1,7 @@
 """Pydantic schemas exposed by the MITRE ATLAS MCP server.
 
-Mirrors :class:`threatlas.schemas.models.ATLASTechnique` and ``MCPToolError`` so
-that the server stays a standalone package with no dependency on the Threatlas
+Mirrors :class:`mirador.schemas.models.ATLASTechnique` and ``MCPToolError`` so
+that the server stays a standalone package with no dependency on the Mirador
 application code.
 """
 
@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 
 class ATLASTechnique(BaseModel):
-    """Single MITRE ATLAS technique parsed from the STIX 2.1 bundle."""
+    """Single MITRE ATLAS technique parsed from the bundled release."""
 
     technique_id: str
     name: str

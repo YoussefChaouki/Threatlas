@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from threatlas.agents.planner import PlannerAgent
-from threatlas.exceptions import AgentError
-from threatlas.schemas.models import (
+from mirador.agents.planner import PlannerAgent
+from mirador.exceptions import AgentError
+from mirador.schemas.models import (
     AgentState,
     FocusArea,
     Priority,

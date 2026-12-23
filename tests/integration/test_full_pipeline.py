@@ -1,4 +1,4 @@
-"""End-to-end integration tests for the full 5-agent Threatlas pipeline.
+"""End-to-end integration tests for the full 5-agent Mirador pipeline.
 
 These tests compile the real LangGraph, wire the real Planner /
 Researcher / Analyst / Critic / Writer agents, and only stub the LLM
@@ -30,14 +30,13 @@ import pytest
 from langchain_core.messages import HumanMessage
 from langgraph.graph import END, StateGraph
 
-from tests.integration.conftest import ContextAwareMockLLM, _FakeMCPClient
-from threatlas.agents.analyst import AnalystAgent
-from threatlas.agents.critic import CriticAgent
-from threatlas.agents.planner import PlannerAgent
-from threatlas.agents.researcher import ResearcherAgent
-from threatlas.agents.writer import WriterAgent
-from threatlas.graph.edges import route_after_critic
-from threatlas.schemas.models import (
+from mirador.agents.analyst import AnalystAgent
+from mirador.agents.critic import CriticAgent
+from mirador.agents.planner import PlannerAgent
+from mirador.agents.researcher import ResearcherAgent
+from mirador.agents.writer import WriterAgent
+from mirador.graph.edges import route_after_critic
+from mirador.schemas.models import (
     AgentState,
     FindingResult,
     Recommendation,
@@ -45,6 +44,7 @@ from threatlas.schemas.models import (
     ThreatReport,
     ThreatReportSummary,
 )
+from tests.integration.conftest import ContextAwareMockLLM, _FakeMCPClient
 
 pytestmark = [pytest.mark.asyncio, pytest.mark.integration]
 

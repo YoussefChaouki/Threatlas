@@ -3,12 +3,12 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "threatlas-mcp-nvd"
+name = "mirador-mcp-nvd"
 version = "0.1.0"
-description = "NVD CVE MCP server for the Threatlas multi-agent threat analysis pipeline"
+description = "NVD CVE MCP server for the Mirador multi-agent threat analysis pipeline"
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=0.9",
+    "mcp>=1.10,<2",
     "httpx>=0.27",
     "pydantic>=2.5",
     "tenacity>=8.3",
@@ -25,7 +25,7 @@ dev = [
 ]
 
 [project.scripts]
-threatlas-mcp-nvd = "server:main"
+mirador-mcp-nvd = "server:main"
 
 [tool.setuptools]
 py-modules = ["server", "client", "schemas"]

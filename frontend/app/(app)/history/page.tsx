@@ -94,9 +94,9 @@ function buildHref(filters: ListReportsParams, overrides: Partial<ListReportsPar
 export default async function HistoryPage({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const filters = parseFilters(searchParams);
+  const filters = parseFilters(await searchParams);
   const { rows, error } = await loadReports(filters);
   const count = rows?.length ?? 0;
   const offset = filters.offset ?? 0;
@@ -140,7 +140,7 @@ export default async function HistoryPage({
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-ds-5">
         <section className="border border-border bg-bg-card">
           <header className="px-ds-5 py-ds-3 border-b border-border text-[11px] uppercase tracking-[0.1em] text-fg-muted">
-            tail -f /var/log/threatlas/runs.log
+            tail -f /var/log/mirador/runs.log
           </header>
 
           {error === "unavailable" ? (

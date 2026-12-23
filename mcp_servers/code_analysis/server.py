@@ -19,6 +19,7 @@ Every tool returns a JSON string. On failure the JSON is an
 from __future__ import annotations
 
 import asyncio
+import sys
 
 import httpx
 import structlog
@@ -31,7 +32,7 @@ from schemas import MCPToolError
 
 logger = structlog.get_logger(__name__)
 
-mcp = FastMCP(name="threatlas-mcp-code-analysis")
+mcp = FastMCP(name="mirador-mcp-code-analysis")
 
 
 def _error_json(exc: Exception, error_type: str, *, retryable: bool = False) -> str:
@@ -94,6 +95,8 @@ async def extract_attack_surface(config_content: str, config_type: str) -> str:
 
 def main() -> None:
     """Entry point: run the MCP server over stdio."""
+    # stdout carries the MCP protocol: a log line there corrupts the stream.
+    structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
     asyncio.run(mcp.run_stdio_async())
 
 

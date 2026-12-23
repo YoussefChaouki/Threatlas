@@ -3,20 +3,21 @@ import { ApiError, getReportSummary } from "@/lib/api";
 import { ReportView } from "@/components/report/report-view";
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 // Server-rendered: the summary endpoint is hit once on each navigation,
 // then the rich UI (expandable rows, copy-JSON, etc.) hydrates client-side.
 export default async function ReportPage({ params }: Props) {
+  const { id } = await params;
   let summary;
   try {
-    summary = await getReportSummary(params.id);
+    summary = await getReportSummary(id);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) {
-      return <ReportMissing id={params.id} />;
+      return <ReportMissing id={id} />;
     }
-    return <ReportError id={params.id} message={(err as Error).message} />;
+    return <ReportError id={id} message={(err as Error).message} />;
   }
   if (!summary) notFound();
 

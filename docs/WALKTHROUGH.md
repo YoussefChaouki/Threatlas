@@ -5,6 +5,9 @@ report from one live GPT-4o run, captured on 2026-07-24. Picked deliberately
 because it exercises the Critic → Researcher feedback loop, the piece of the
 design a single-prompt baseline can't replicate.
 
+> This run predates the move to the OWASP LLM Top 10 2026 and the pattern
+> library: its category codes follow the previous list.
+
 ## Input
 
 ```bash

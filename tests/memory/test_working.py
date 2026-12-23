@@ -3,7 +3,7 @@
 import pytest
 from fakeredis.aioredis import FakeRedis
 
-from threatlas.memory.working import check_redis_health, get_checkpointer
+from mirador.memory.working import check_redis_health, get_checkpointer
 
 
 @pytest.fixture()
@@ -18,7 +18,7 @@ async def test_check_redis_health_returns_true(fake_redis: FakeRedis) -> None:  
 async def test_check_redis_health_returns_false_on_error() -> None:
     from unittest.mock import AsyncMock, patch
 
-    with patch("threatlas.memory.working.Redis.ping", new_callable=AsyncMock) as mock_ping:
+    with patch("mirador.memory.working.Redis.ping", new_callable=AsyncMock) as mock_ping:
         from redis.exceptions import ConnectionError as RedisConnectionError
 
         mock_ping.side_effect = RedisConnectionError("refused")
@@ -47,12 +47,12 @@ async def test_get_redis_client_yields_connected_client() -> None:
     """
     from unittest.mock import AsyncMock, MagicMock, patch
 
-    from threatlas.memory.working import get_redis_client
+    from mirador.memory.working import get_redis_client
 
     fake_pool = MagicMock()
     fake_pool.aclose = AsyncMock(return_value=None)
     with patch(
-        "threatlas.memory.working.ConnectionPool.from_url",
+        "mirador.memory.working.ConnectionPool.from_url",
         return_value=fake_pool,
     ):
         async with get_redis_client() as client:
@@ -69,13 +69,13 @@ async def test_get_redis_client_translates_redis_error() -> None:
 
     from redis.exceptions import RedisError
 
-    from threatlas.exceptions import MemoryLayerError
-    from threatlas.memory.working import get_redis_client
+    from mirador.exceptions import MemoryLayerError
+    from mirador.memory.working import get_redis_client
 
     fake_pool = MagicMock()
     fake_pool.aclose = AsyncMock(return_value=None)
     with patch(
-        "threatlas.memory.working.ConnectionPool.from_url",
+        "mirador.memory.working.ConnectionPool.from_url",
         return_value=fake_pool,
     ):
         with pytest.raises(MemoryLayerError, match="Redis connection error"):

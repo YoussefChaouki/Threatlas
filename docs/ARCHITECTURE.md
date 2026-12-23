@@ -1,4 +1,4 @@
-# Threatlas — Architecture Document
+# Mirador — Architecture Document
 
 *Formerly NEXUS. Not affiliated with ThreatModeler or ThreatModeler Nexus.*
 
@@ -8,11 +8,11 @@
 
 ## Vue d'ensemble du système
 
-Threatlas est une application Python 3.11+ async composée de plusieurs processus :
+Mirador est une application Python 3.11+ async composée de plusieurs processus :
 
 ```mermaid
 flowchart TB
-    APP["threatlas app (FastAPI + LangGraph)<br/>POST /analyze · GET /analyze/stream (SSE)"]
+    APP["mirador app (FastAPI + LangGraph)<br/>POST /analyze · GET /analyze/stream (SSE)"]
     subgraph stdio["stdio subprocesses"]
         ARX["MCP arXiv"]
         NVD["MCP NVD"]
@@ -32,9 +32,9 @@ flowchart TB
     APP --> LF
 ```
 
-\* dataset STIX 2.1 JSON obsolète côté MITRE (migré vers YAML) — dégrade
-proprement (0 résultat), pas de crash. † serveur enregistré et testable
-indépendamment, pas encore câblé dans le fan-out automatique du Researcher.
+\* sert la version ATLAS 2026.11 embarquée dans le dépôt. † serveur enregistré
+et testable indépendamment, pas encore câblé dans le fan-out automatique du
+Researcher.
 
 ---
 
@@ -93,7 +93,7 @@ def route_after_critic(state: AgentState) -> Literal["researcher", "writer"]:
 
 ## Agents
 
-### Planner (`src/threatlas/agents/planner.py`)
+### Planner (`src/mirador/agents/planner.py`)
 **Responsabilité :** Décomposer `target_description` en `ResearchTask[]` (4-6 tâches).
 
 **Prompt strategy :**
@@ -107,7 +107,7 @@ def route_after_critic(state: AgentState) -> Literal["researcher", "writer"]:
 
 ---
 
-### Researcher (`src/threatlas/agents/researcher.py`)
+### Researcher (`src/mirador/agents/researcher.py`)
 **Responsabilité :** Exécuter les `ResearchTask[]` en interrogeant les 3 MCP servers en parallèle.
 
 **Flow :**
@@ -131,7 +131,7 @@ Sur les itérations suivantes (re_research), interroge uniquement les sources pe
 
 ---
 
-### Analyst (`src/threatlas/agents/analyst.py`)
+### Analyst (`src/mirador/agents/analyst.py`)
 **Responsabilité :** Synthétiser `FindingResult[]` en `ThreatSurface[]`.
 
 **Flow :**
@@ -144,11 +144,11 @@ Sur les itérations suivantes (re_research), interroge uniquement les sources pe
 
 ---
 
-### Critic (`src/threatlas/agents/critic.py`)
+### Critic (`src/mirador/agents/critic.py`)
 **Responsabilité :** Évaluer la complétude de `ThreatSurface[]` et décider approve vs re_research.
 
 **Checklist d'évaluation :**
-- OWASP LLM Top 10 (2025) : 10 catégories
+- OWASP LLM Top 10 (2026) : 10 catégories
 - MITRE ATLAS tactics : 14 tactics (les plus pertinentes pour le target)
 - Coverage score : nb de catégories couvertes / nb de catégories applicables
 
@@ -165,7 +165,7 @@ else:
 
 ---
 
-### Writer (`src/threatlas/agents/writer.py`)
+### Writer (`src/mirador/agents/writer.py`)
 **Responsabilité :** Assembler le `ThreatReport` final et le persister.
 
 **Flow :**
@@ -185,7 +185,7 @@ else:
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
-server = Server("threatlas-{name}-mcp")
+server = Server("mirador-{name}-mcp")
 
 @server.tool()
 async def tool_name(param: str) -> str:
@@ -219,18 +219,14 @@ Rate limit : 5/s sans clé, 50/s avec `NVD_API_KEY`. Toujours utiliser `Retry-Af
 ### MITRE ATLAS MCP (`mcp_servers/atlas/server.py`)
 | Tool | Params | Source |
 |------|--------|--------|
-| `search_techniques` | `query: str, max_results: int = 10` | pgvector similarity search |
-| `get_technique_detail` | `technique_id: str` | STIX bundle local |
-| `search_by_tactic` | `tactic_name: str` | STIX bundle local |
+| `search_techniques` | `query: str, max_results: int = 10` | similarité cosinus en mémoire |
+| `get_technique_detail` | `technique_id: str` | YAML embarqué |
+| `search_by_tactic` | `tactic_name: str` | YAML embarqué |
 
-Dataset : `data/atlas/ATLAS.json` (STIX 2.1, téléchargé à setup).
-Embeddings pre-computed sur `technique.description` au démarrage du server.
-
-**⚠ Statut (2026-07) :** MITRE a retiré le flux STIX 2.1 JSON du dépôt
-`atlas-data` au profit d'un format YAML — l'URL de téléchargement documentée
-ci-dessus ne résout plus. `search_techniques` renvoie donc 0 résultat tant
-que `stix_loader.py` n'est pas réécrit pour le nouveau schéma ; le serveur
-dégrade proprement (pas de crash), le Researcher continue avec arXiv + NVD.
+Dataset : `mcp_servers/atlas/data/ATLAS-2026.11.yaml` (format ATLAS v6, licence
+Apache 2.0), remplaçable via `ATLAS_DATA_PATH`. Un fichier illisible ou d'une
+autre version majeure produit une erreur explicite, jamais une liste vide.
+Embeddings calculés une fois, à la première recherche.
 
 ### Code Analysis MCP (`mcp_servers/code_analysis/server.py`) — stretch goal S9.T3, complété
 | Tool | Params | Source |
@@ -251,7 +247,7 @@ minimal dupliqué volontairement, même convention que les 3 autres servers).
 ### Working Memory (Redis)
 ```
 Purpose:   LangGraph session state
-Key:       threatlas:session:{session_id}:checkpoint
+Key:       mirador:session:{session_id}:checkpoint
 TTL:       3600s
 Library:   redis.asyncio + langgraph.checkpoint.redis.RedisSaver
 ```
@@ -266,7 +262,6 @@ CREATE TABLE threat_report_summaries (
     summary_json JSONB NOT NULL,             -- ThreatReportSummary
     created_at TIMESTAMP DEFAULT NOW()
 );
-CREATE INDEX ON threat_report_summaries USING ivfflat (target_embedding vector_cosine_ops);
 ```
 
 ### Semantic Memory (pgvector)
@@ -279,10 +274,13 @@ CREATE TABLE threat_patterns (
     embedding vector(1536) NOT NULL,
     metadata JSONB DEFAULT '{}'
 );
-CREATE INDEX ON threat_patterns USING ivfflat (embedding vector_cosine_ops);
 ```
 Ingestion : `scripts/ingest_patterns.py` (one-shot, idempotent via upsert).
-Contenu : 149 ATLAS techniques + 10 OWASP LLM Top 10 (2023) + 10 OWASP LLM Top 10 (2025).
+Contenu : 235 techniques ATLAS (2026.11) + 10 catégories OWASP LLM Top 10 (2026).
+Lue par l'Analyst avant chaque synthèse.
+
+Recherche exacte, sans index approché : à quelques centaines de lignes, un index
+IVFFlat à 100 listes manque la plupart des voisins (migration `004`).
 
 ---
 
@@ -293,14 +291,14 @@ Contenu : 149 ATLAS techniques + 10 OWASP LLM Top 10 (2023) + 10 OWASP LLM Top 1
 @app.post("/analyze", response_model=ThreatReport)
 async def analyze(request: AnalyzeRequest) -> ThreatReport:
     session_id = request.session_id or str(uuid4())
-    result = await run_threatlas_pipeline(request.target_description, session_id)
+    result = await run_mirador_pipeline(request.target_description, session_id)
     return result
 
 # GET /analyze/stream — SSE
 @app.get("/analyze/stream")
 async def analyze_stream(target_description: str, session_id: str | None = None):
     async def event_generator():
-        async for event in stream_threatlas_pipeline(target_description, session_id):
+        async for event in stream_mirador_pipeline(target_description, session_id):
             yield f"data: {event.model_dump_json()}\n\n"
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
@@ -320,12 +318,12 @@ services:
   postgres:
     image: pgvector/pgvector:pg16
     environment:
-      POSTGRES_DB: threatlas
-      POSTGRES_USER: threatlas
-      POSTGRES_PASSWORD: threatlas
+      POSTGRES_DB: mirador
+      POSTGRES_USER: mirador
+      POSTGRES_PASSWORD: mirador
     volumes: [postgres_data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U threatlas"]
+      test: ["CMD-SHELL", "pg_isready -U mirador"]
       interval: 5s
 
   redis:
@@ -384,7 +382,7 @@ jobs:
       redis:
         image: redis:7-alpine
     steps:
-      - run: pytest tests/ -m "not integration" --cov=src/threatlas --cov-fail-under=80 --cov-report=xml
+      - run: pytest tests/ -m "not integration" --cov=src/mirador --cov-fail-under=80 --cov-report=xml
       - uses: codecov/codecov-action@v3
 
   integration:

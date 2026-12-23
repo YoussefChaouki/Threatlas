@@ -24,15 +24,15 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from threatlas.schemas.models import FocusArea
+from mirador.schemas.models import FocusArea
 
 # FocusArea → (OWASP code, canonical surface name) used by the mock Analyst.
 _FOCUS_TO_SURFACE: dict[FocusArea, tuple[str, str]] = {
     FocusArea.INJECTION: ("LLM01", "Prompt Injection"),
-    FocusArea.DATA_LEAKAGE: ("LLM06", "Sensitive Information Disclosure"),
-    FocusArea.SUPPLY_CHAIN: ("LLM05", "Supply Chain Vulnerabilities"),
-    FocusArea.DENIAL_OF_SERVICE: ("LLM04", "Model Denial of Service"),
-    FocusArea.MODEL_EXTRACTION: ("LLM10", "Model Theft"),
+    FocusArea.DATA_LEAKAGE: ("LLM02", "Sensitive Information Disclosure"),
+    FocusArea.SUPPLY_CHAIN: ("LLM04", "Supply Chain"),
+    FocusArea.DENIAL_OF_SERVICE: ("LLM06", "Unbounded Consumption"),
+    FocusArea.MODEL_EXTRACTION: ("LLM06", "Unbounded Consumption"),
     FocusArea.OTHER: ("", "Other Threat Surface"),
 }
 
@@ -140,7 +140,7 @@ class EvalMockLLM:
                 )
             )
         if "OWASP LLM Top 10 catalogue" in prompt:
-            from threatlas.agents.critic import OWASP_LLM_TOP10
+            from mirador.agents.critic import OWASP_LLM_TOP10
 
             return _FakeResp(json.dumps(list(OWASP_LLM_TOP10)))
         if "Planner agent" in prompt:
@@ -162,7 +162,7 @@ class _BaselineMockLLM:
     def __init__(self, content: str | None = None) -> None:
         self._content = content or json.dumps(
             {
-                "owasp_categories": ["LLM01", "LLM06"],
+                "owasp_categories": ["LLM01", "LLM02"],
                 "threat_surfaces": ["Prompt Injection", "Data Leakage"],
             }
         )

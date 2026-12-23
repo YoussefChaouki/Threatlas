@@ -14,9 +14,9 @@ from unittest.mock import AsyncMock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
-from threatlas.agents.writer import WriterAgent
-from threatlas.exceptions import AgentError, MemoryLayerError
-from threatlas.schemas.models import (
+from mirador.agents.writer import WriterAgent
+from mirador.exceptions import AgentError, MemoryLayerError
+from mirador.schemas.models import (
     AgentState,
     CriticReport,
     FindingResult,
