@@ -53,7 +53,7 @@ services:
   # local Postgres to populate the Threat Pattern Library. Gated behind
   # the "setup" profile so a regular `docker compose up` does not pay
   # for OpenAI embedding calls on every boot. Invoke explicitly:
-  #     docker compose --profile setup up init
+  #     docker compose --profile setup run --rm init
   init:
     build: .
     command: ["python", "scripts/ingest_patterns.py"]

@@ -19,7 +19,7 @@ test-all:
 	pytest tests/ -v
 
 type:
-	mypy src/ --strict
+	mypy -p threatlas --strict
 
 docker-up:
 	docker compose up -d

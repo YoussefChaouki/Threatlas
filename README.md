@@ -51,8 +51,8 @@ flowchart LR
     subgraph mcp["MCP servers (stdio subprocesses)"]
         ARX["arXiv<br/>search_papers"]
         NVD["NVD<br/>search_cves"]
-        ATL["MITRE ATLAS*<br/>search_techniques"]
-        CA["Code Analysis<br/>analyze_dependencies<br/>detect_patterns<br/>extract_attack_surface"]
+        ATL["MITRE ATLAS<br/>search_techniques"]
+        CA["Code Analysis*<br/>analyze_dependencies<br/>detect_patterns<br/>extract_attack_surface"]
     end
     subgraph memory["Memory"]
         WM[("Redis<br/>working / checkpointer")]
@@ -67,18 +67,19 @@ flowchart LR
     Writer -. "persists summary" .-> EP
 ```
 
-\* MITRE dropped the STIX 2.1 JSON feed this server was built against in
-favor of a YAML format — `search_techniques` currently returns no results
-until `stix_loader.py` is ported to it (degrades gracefully, doesn't crash
-the run). `Code Analysis` is registered and independently testable but not
-yet wired into the Researcher's automatic fan-out — call it directly via
-its MCP tools for now.
+\* `Code Analysis` is registered and independently testable but not yet wired
+into the Researcher's automatic fan-out — call it directly via its MCP tools
+for now. MITRE ATLAS runs on the bundled 2026.11 release (Apache 2.0).
 
 ## Evaluation — Threatlas vs a single prompt
 
 Measured by `scripts/compare_baseline.py` against live GPT-4o on the 5-target
 benchmark in `tests/eval/architectures.py` (same extractors and metrics for
 both strategies — full table in [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)):
+
+> These numbers date from June 2026: they use the previous OWASP list, and the
+> Analyst did not yet read the ATLAS/OWASP pattern library. They have to be
+> measured again with the current pipeline.
 
 | Metric | Threatlas | Single-prompt baseline |
 |--------|-------|------------------------|
@@ -128,6 +129,7 @@ defaulting to HIGH.
 ```bash
 git clone https://github.com/YoussefChaouki/Threatlas.git && cd Threatlas
 cp .env.example .env          # set OPENAI_API_KEY (Langfuse keys optional)
+docker compose --profile setup run --rm init   # one-off: embed the ATLAS/OWASP pattern library
 docker compose up -d          # postgres (pgvector) + redis + api on :8000
 
 curl -X POST localhost:8000/analyze \
@@ -137,8 +139,10 @@ curl -X POST localhost:8000/analyze \
 
 For the UI: `cd frontend && npm install && npm run dev` → http://localhost:3000.
 
-Local development: `make dev` (API with reload), `make ci` (ruff + mypy
---strict + pytest, mocked LLM), `make test-all` (includes integration suite).
+Local development: `uv sync --extra dev` installs the locked versions, then
+`uv run make dev` (API with reload) and `uv run make ci` (ruff, mypy --strict,
+pytest with a mocked LLM, and each MCP server's own tests). CI also builds the
+Docker image, boots the four MCP servers inside it and checks `/health`.
 
 ## Project structure
 

@@ -32,9 +32,9 @@ flowchart TB
     APP --> LF
 ```
 
-\* dataset STIX 2.1 JSON obsolète côté MITRE (migré vers YAML) — dégrade
-proprement (0 résultat), pas de crash. † serveur enregistré et testable
-indépendamment, pas encore câblé dans le fan-out automatique du Researcher.
+\* sert la version ATLAS 2026.11 embarquée dans le dépôt. † serveur enregistré
+et testable indépendamment, pas encore câblé dans le fan-out automatique du
+Researcher.
 
 ---
 
@@ -148,7 +148,7 @@ Sur les itérations suivantes (re_research), interroge uniquement les sources pe
 **Responsabilité :** Évaluer la complétude de `ThreatSurface[]` et décider approve vs re_research.
 
 **Checklist d'évaluation :**
-- OWASP LLM Top 10 (2025) : 10 catégories
+- OWASP LLM Top 10 (2026) : 10 catégories
 - MITRE ATLAS tactics : 14 tactics (les plus pertinentes pour le target)
 - Coverage score : nb de catégories couvertes / nb de catégories applicables
 
@@ -219,18 +219,14 @@ Rate limit : 5/s sans clé, 50/s avec `NVD_API_KEY`. Toujours utiliser `Retry-Af
 ### MITRE ATLAS MCP (`mcp_servers/atlas/server.py`)
 | Tool | Params | Source |
 |------|--------|--------|
-| `search_techniques` | `query: str, max_results: int = 10` | pgvector similarity search |
-| `get_technique_detail` | `technique_id: str` | STIX bundle local |
-| `search_by_tactic` | `tactic_name: str` | STIX bundle local |
+| `search_techniques` | `query: str, max_results: int = 10` | similarité cosinus en mémoire |
+| `get_technique_detail` | `technique_id: str` | YAML embarqué |
+| `search_by_tactic` | `tactic_name: str` | YAML embarqué |
 
-Dataset : `data/atlas/ATLAS.json` (STIX 2.1, téléchargé à setup).
-Embeddings pre-computed sur `technique.description` au démarrage du server.
-
-**⚠ Statut (2026-07) :** MITRE a retiré le flux STIX 2.1 JSON du dépôt
-`atlas-data` au profit d'un format YAML — l'URL de téléchargement documentée
-ci-dessus ne résout plus. `search_techniques` renvoie donc 0 résultat tant
-que `stix_loader.py` n'est pas réécrit pour le nouveau schéma ; le serveur
-dégrade proprement (pas de crash), le Researcher continue avec arXiv + NVD.
+Dataset : `mcp_servers/atlas/data/ATLAS-2026.11.yaml` (format ATLAS v6, licence
+Apache 2.0), remplaçable via `ATLAS_DATA_PATH`. Un fichier illisible ou d'une
+autre version majeure produit une erreur explicite, jamais une liste vide.
+Embeddings calculés une fois, à la première recherche.
 
 ### Code Analysis MCP (`mcp_servers/code_analysis/server.py`) — stretch goal S9.T3, complété
 | Tool | Params | Source |
@@ -266,7 +262,6 @@ CREATE TABLE threat_report_summaries (
     summary_json JSONB NOT NULL,             -- ThreatReportSummary
     created_at TIMESTAMP DEFAULT NOW()
 );
-CREATE INDEX ON threat_report_summaries USING ivfflat (target_embedding vector_cosine_ops);
 ```
 
 ### Semantic Memory (pgvector)
@@ -279,10 +274,13 @@ CREATE TABLE threat_patterns (
     embedding vector(1536) NOT NULL,
     metadata JSONB DEFAULT '{}'
 );
-CREATE INDEX ON threat_patterns USING ivfflat (embedding vector_cosine_ops);
 ```
 Ingestion : `scripts/ingest_patterns.py` (one-shot, idempotent via upsert).
-Contenu : 149 ATLAS techniques + 10 OWASP LLM Top 10 (2023) + 10 OWASP LLM Top 10 (2025).
+Contenu : 235 techniques ATLAS (2026.11) + 10 catégories OWASP LLM Top 10 (2026).
+Lue par l'Analyst avant chaque synthèse.
+
+Recherche exacte, sans index approché : à quelques centaines de lignes, un index
+IVFFlat à 100 listes manque la plupart des voisins (migration `004`).
 
 ---
 
