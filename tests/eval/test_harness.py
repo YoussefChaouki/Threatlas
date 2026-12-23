@@ -190,11 +190,11 @@ async def test_run_eval_writes_results_file(tmp_path: Path) -> None:
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_single_prompt_baseline_with_mock() -> None:
-    arch = ARCHITECTURES[0]  # rag_basic: expects LLM01, LLM06, LLM05
+    arch = ARCHITECTURES[0]  # rag_basic: expects LLM01, LLM02, LLM04
     result = await run_single_prompt_baseline(arch, llm=baseline_mock_llm())
     assert result.strategy == "baseline"
-    # Mock returns LLM01 + LLM06 (2 of 3 expected).
-    assert result.found_owasp == ["LLM01", "LLM06"]
+    # Mock returns LLM01 + LLM02 (2 of 3 expected).
+    assert result.found_owasp == ["LLM01", "LLM02"]
     assert result.owasp_coverage == pytest.approx(2 / 3)
 
 
@@ -206,7 +206,7 @@ async def test_baseline_scores_below_threatlas() -> None:
         id="probe",
         description="FastAPI + pgvector RAG, OpenAI API, no auth",
         expected_surfaces=["prompt_injection", "data_leakage", "supply_chain"],
-        expected_owasp=["LLM01", "LLM06", "LLM05"],
+        expected_owasp=["LLM01", "LLM02", "LLM04"],
     )
     threatlas = (
         await run_eval(use_real_llm=False, architectures=[arch], results_path=None)

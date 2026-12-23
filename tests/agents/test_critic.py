@@ -165,12 +165,12 @@ async def test_approve_when_score_above_threshold() -> None:
 async def test_re_research_when_score_below_threshold() -> None:
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM06", "LLM10"]),  # filter
+            json.dumps(["LLM01", "LLM02", "LLM04"]),  # filter
             _critic_payload(
                 score=0.45,
                 recommendation=Recommendation.RE_RESEARCH,
-                gaps=["LLM10 not covered"],
-                re_research_tasks=[_re_research_task(FocusArea.MODEL_EXTRACTION)],
+                gaps=["LLM04 not covered"],
+                re_research_tasks=[_re_research_task(FocusArea.SUPPLY_CHAIN)],
             ),
         ],
     )
@@ -179,22 +179,22 @@ async def test_re_research_when_score_below_threshold() -> None:
     report = out["critic_report"]
     assert report is not None
     assert report.recommendation == Recommendation.RE_RESEARCH
-    # The LLM task covers LLM10 (model_extraction); the deterministic
-    # supplement adds one for the unaddressed LLM06 gap (data_leakage).
+    # The LLM task covers LLM04 (supply_chain); the deterministic
+    # supplement adds one for the unaddressed LLM02 gap (data_leakage).
     focus_areas = {t.focus_area for t in report.re_research_tasks}
-    assert focus_areas == {FocusArea.MODEL_EXTRACTION, FocusArea.DATA_LEAKAGE}
+    assert focus_areas == {FocusArea.SUPPLY_CHAIN, FocusArea.DATA_LEAKAGE}
 
 
 async def test_force_approve_at_max_iterations() -> None:
     """At iteration_count == max_iterations, RE_RESEARCH must be coerced to APPROVE."""
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM10"]),
+            json.dumps(["LLM01", "LLM04"]),
             _critic_payload(
                 score=0.40,
                 recommendation=Recommendation.RE_RESEARCH,
-                gaps=["LLM10 not covered"],
-                re_research_tasks=[_re_research_task(FocusArea.MODEL_EXTRACTION)],
+                gaps=["LLM04 not covered"],
+                re_research_tasks=[_re_research_task(FocusArea.SUPPLY_CHAIN)],
             ),
         ],
     )
@@ -204,7 +204,7 @@ async def test_force_approve_at_max_iterations() -> None:
     assert report is not None
     assert report.recommendation == Recommendation.APPROVE
     assert report.re_research_tasks == []
-    # Deterministic coverage: LLM01 covered of [LLM01, LLM10] applicable.
+    # Deterministic coverage: LLM01 covered of [LLM01, LLM04] applicable.
     assert report.overall_score == 0.5
 
 
@@ -233,14 +233,14 @@ async def test_re_research_tasks_target_uncovered_categories() -> None:
     surfaces = [_surface(name="Prompt Injection", owasp="LLM01")]  # covers LLM01 only
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM06", "LLM10"]),  # 3 applicable
+            json.dumps(["LLM01", "LLM02", "LLM04"]),  # 3 applicable
             _critic_payload(
                 score=1 / 3,
                 recommendation=Recommendation.RE_RESEARCH,
-                gaps=["LLM06 not covered", "LLM10 not covered"],
+                gaps=["LLM02 not covered", "LLM04 not covered"],
                 re_research_tasks=[
                     _re_research_task(FocusArea.DATA_LEAKAGE),
-                    _re_research_task(FocusArea.MODEL_EXTRACTION),
+                    _re_research_task(FocusArea.SUPPLY_CHAIN),
                 ],
             ),
         ],
@@ -251,7 +251,7 @@ async def test_re_research_tasks_target_uncovered_categories() -> None:
     report = out["critic_report"]
     assert report is not None
     focus_areas = {t.focus_area for t in report.re_research_tasks}
-    assert focus_areas == {FocusArea.DATA_LEAKAGE, FocusArea.MODEL_EXTRACTION}
+    assert focus_areas == {FocusArea.DATA_LEAKAGE, FocusArea.SUPPLY_CHAIN}
 
 
 async def test_overall_score_ignores_llm_arithmetic() -> None:
@@ -259,7 +259,7 @@ async def test_overall_score_ignores_llm_arithmetic() -> None:
     surfaces = [_surface(owasp="LLM01: Prompt Injection")]  # prose-wrapped code
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM04", "LLM06", "LLM10"]),  # 4 applicable
+            json.dumps(["LLM01", "LLM06", "LLM02", "LLM04"]),  # 4 applicable
             _critic_payload(score=0.95, recommendation=Recommendation.APPROVE),
         ],
     )
@@ -274,7 +274,7 @@ async def test_gaps_supplemented_with_uncovered_categories() -> None:
     """Uncovered applicable categories always show up in gaps."""
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM06"]),
+            json.dumps(["LLM01", "LLM02"]),
             _critic_payload(score=0.9, recommendation=Recommendation.APPROVE, gaps=[]),
         ],
     )
@@ -282,18 +282,18 @@ async def test_gaps_supplemented_with_uncovered_categories() -> None:
 
     report = out["critic_report"]
     assert report is not None
-    assert any("LLM06" in gap for gap in report.gaps)
+    assert any("LLM02" in gap for gap in report.gaps)
     assert not any("LLM01" in gap for gap in report.gaps)
 
 
 async def test_gaps_not_duplicated_when_llm_already_reported_them() -> None:
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM06"]),
+            json.dumps(["LLM01", "LLM02"]),
             _critic_payload(
                 score=0.5,
                 recommendation=Recommendation.APPROVE,
-                gaps=["LLM06 sensitive data exposure not assessed"],
+                gaps=["LLM02 sensitive data exposure not assessed"],
             ),
         ],
     )
@@ -301,19 +301,19 @@ async def test_gaps_not_duplicated_when_llm_already_reported_them() -> None:
 
     report = out["critic_report"]
     assert report is not None
-    assert sum("LLM06" in gap for gap in report.gaps) == 1
+    assert sum("LLM02" in gap for gap in report.gaps) == 1
 
 
 async def test_re_research_tasks_synthesized_for_unaddressed_gaps() -> None:
     """Every uncovered category maps to a re-research task on RE_RESEARCH."""
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM04", "LLM06", "LLM10"]),
+            json.dumps(["LLM01", "LLM06", "LLM02", "LLM04"]),
             _critic_payload(
                 score=0.25,
                 recommendation=Recommendation.RE_RESEARCH,
                 gaps=["coverage thin"],
-                re_research_tasks=[_re_research_task(FocusArea.MODEL_EXTRACTION)],
+                re_research_tasks=[_re_research_task(FocusArea.SUPPLY_CHAIN)],
             ),
         ],
     )
@@ -322,10 +322,10 @@ async def test_re_research_tasks_synthesized_for_unaddressed_gaps() -> None:
     report = out["critic_report"]
     assert report is not None
     focus_areas = {t.focus_area for t in report.re_research_tasks}
-    # LLM10 addressed by the LLM's task; LLM04 → dos and LLM06 →
+    # LLM04 addressed by the LLM's task; LLM06 → dos and LLM02 →
     # data_leakage synthesized deterministically.
     assert focus_areas == {
-        FocusArea.MODEL_EXTRACTION,
+        FocusArea.SUPPLY_CHAIN,
         FocusArea.DENIAL_OF_SERVICE,
         FocusArea.DATA_LEAKAGE,
     }
@@ -468,18 +468,18 @@ async def test_critic_re_research_without_tasks_fails_validation_then_retry() ->
     """A malformed CriticReport (RE_RESEARCH but no tasks) should be retried."""
     llm = _FakeLLM(
         [
-            json.dumps(["LLM01", "LLM10"]),
+            json.dumps(["LLM01", "LLM04"]),
             _critic_payload(
                 score=0.40,
                 recommendation=Recommendation.RE_RESEARCH,
-                gaps=["LLM10 not covered"],
+                gaps=["LLM04 not covered"],
                 re_research_tasks=[],  # invalid per the schema validator
             ),
             _critic_payload(
                 score=0.40,
                 recommendation=Recommendation.RE_RESEARCH,
-                gaps=["LLM10 not covered"],
-                re_research_tasks=[_re_research_task(FocusArea.MODEL_EXTRACTION)],
+                gaps=["LLM04 not covered"],
+                re_research_tasks=[_re_research_task(FocusArea.SUPPLY_CHAIN)],
             ),
         ],
     )

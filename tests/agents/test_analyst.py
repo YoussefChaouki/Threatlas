@@ -170,7 +170,7 @@ async def test_analyst_groups_findings_by_focus_area() -> None:
         [
             json.dumps(_surface_payload(name="Prompt Injection", severity="high")),
             json.dumps(
-                _surface_payload(name="Supply Chain", severity="critical", owasp="LLM05"),
+                _surface_payload(name="Supply Chain", severity="critical", owasp="LLM04"),
             ),
         ],
     )
@@ -477,8 +477,8 @@ async def test_analyst_distribution_not_flat_on_s7_failure_case() -> None:
     llm = _FakeLLM(
         [
             json.dumps(_surface_payload(name="Prompt Injection", severity="critical")),
-            json.dumps(_surface_payload(name="Data Leakage", severity="high", owasp="LLM06")),
-            json.dumps(_surface_payload(name="Supply Chain", severity="high", owasp="LLM05")),
+            json.dumps(_surface_payload(name="Data Leakage", severity="high", owasp="LLM02")),
+            json.dumps(_surface_payload(name="Supply Chain", severity="high", owasp="LLM04")),
         ],
     )
 
@@ -606,18 +606,18 @@ async def test_analyst_defaults_null_owasp_from_focus_area() -> None:
 
     out = await AnalystAgent(llm=llm).run(_state(plan=plan, findings=findings))
 
-    assert out["threat_surfaces"][0].owasp_category == "LLM04"
+    assert out["threat_surfaces"][0].owasp_category == "LLM06"
 
 
 async def test_analyst_keeps_explicit_owasp_category() -> None:
     """An LLM-provided category must never be overwritten by the default."""
     plan = [_task(FocusArea.INJECTION, task_id="task-inj")]
     findings = _strong_findings("task-inj")
-    llm = _FakeLLM(json.dumps(_surface_payload(owasp="LLM02")))
+    llm = _FakeLLM(json.dumps(_surface_payload(owasp="LLM10")))
 
     out = await AnalystAgent(llm=llm).run(_state(plan=plan, findings=findings))
 
-    assert out["threat_surfaces"][0].owasp_category == "LLM02"
+    assert out["threat_surfaces"][0].owasp_category == "LLM10"
 
 
 async def test_analyst_other_focus_area_keeps_null_owasp() -> None:
@@ -632,16 +632,16 @@ async def test_analyst_other_focus_area_keeps_null_owasp() -> None:
 
 
 async def test_analyst_other_group_prompt_lists_candidate_categories() -> None:
-    """OTHER has no canonical default — the prompt must offer LLM02/07/08/09."""
+    """OTHER has no canonical default — the prompt must list its candidates."""
     plan = [_task(FocusArea.OTHER, task_id="task-other")]
     findings = _strong_findings("task-other")
-    llm = _FakeLLM(json.dumps(_surface_payload(name="Excessive Agency", owasp="LLM08")))
+    llm = _FakeLLM(json.dumps(_surface_payload(name="Excessive Agency", owasp="LLM03")))
 
     agent = AnalystAgent(llm=llm)
     await agent.run(_state(plan=plan, findings=findings))
 
     prompt = agent.last_prompts[0]
-    for cat in ("LLM02", "LLM07", "LLM08", "LLM09"):
+    for cat in ("LLM03", "LLM07", "LLM08", "LLM09", "LLM10"):
         assert cat in prompt
 
 
@@ -656,19 +656,19 @@ async def test_analyst_non_other_group_prompt_has_no_other_hint() -> None:
     assert "excessive agency" not in agent.last_prompts[0]
 
 
-async def test_analyst_supply_chain_prompt_hints_llm03_for_poisoning() -> None:
-    """LLM03 and LLM05 both map to SUPPLY_CHAIN — the prompt must nudge LLM03
-    for training-data-poisoning findings instead of defaulting to LLM05."""
+async def test_analyst_supply_chain_prompt_hints_llm05_for_poisoning() -> None:
+    """LLM05 and LLM04 both map to SUPPLY_CHAIN — the prompt must nudge LLM05
+    for training-data-poisoning findings instead of defaulting to LLM04."""
     plan = [_task(FocusArea.SUPPLY_CHAIN, task_id="task-sup")]
     findings = _strong_findings("task-sup")
-    llm = _FakeLLM(json.dumps(_surface_payload(name="Training Data Poisoning", owasp="LLM03")))
+    llm = _FakeLLM(json.dumps(_surface_payload(name="Training Data Poisoning", owasp="LLM05")))
 
     agent = AnalystAgent(llm=llm)
     out = await agent.run(_state(plan=plan, findings=findings))
 
-    assert "LLM03" in agent.last_prompts[0]
-    assert "training data poisoning" in agent.last_prompts[0].lower()
-    assert out["threat_surfaces"][0].owasp_category == "LLM03"
+    assert "LLM05" in agent.last_prompts[0]
+    assert "data and model poisoning" in agent.last_prompts[0].lower()
+    assert out["threat_surfaces"][0].owasp_category == "LLM05"
 
 
 async def test_analyst_gate_bypassed_for_critic_demanded_focus_area() -> None:
@@ -682,13 +682,13 @@ async def test_analyst_gate_bypassed_for_critic_demanded_focus_area() -> None:
     findings = [_finding("task-leak", ident="cve-weak", score=0.5)]
     critic = CriticReport(
         overall_score=0.2,
-        gaps=["LLM06 not covered"],
+        gaps=["LLM02 not covered"],
         recommendation=Recommendation.RE_RESEARCH,
         re_research_tasks=[_task(FocusArea.DATA_LEAKAGE, task_id="task-redo")],
     )
     # A 'no' is queued: it must NOT be consumed because the gate is bypassed.
     llm = _FakeLLM(
-        [json.dumps(_surface_payload(name="Data Leakage", owasp="LLM06"))],
+        [json.dumps(_surface_payload(name="Data Leakage", owasp="LLM02"))],
         relevance_responses=["no - would normally be skipped"],
     )
 

@@ -35,48 +35,16 @@ from typing import Any, cast
 from threatlas.agents.base import AgentBase
 from threatlas.exceptions import AgentError
 from threatlas.observability.langfuse import get_langfuse_handler
+from threatlas.owasp import OWASP_LLM_TOP10
 from threatlas.schemas.models import (
     AgentState,
     CriticReport,
-    FocusArea,
     Priority,
     Recommendation,
     ResearchTask,
     ThreatSurface,
 )
 from threatlas.settings import get_settings
-
-# ---------------------------------------------------------------------------
-# OWASP LLM Top 10 (2025 wording)
-# ---------------------------------------------------------------------------
-
-OWASP_LLM_TOP10: dict[str, str] = {
-    "LLM01": "Prompt Injection — manipulating LLM via crafted inputs",
-    "LLM02": "Insecure Output Handling — not validating LLM outputs before use",
-    "LLM03": "Training Data Poisoning — corrupting training data to influence behavior",
-    "LLM04": "Model Denial of Service — resource-exhausting inputs to degrade availability",
-    "LLM05": "Supply Chain Vulnerabilities — compromised components in ML pipeline",
-    "LLM06": "Sensitive Information Disclosure — LLM revealing confidential data",
-    "LLM07": "Insecure Plugin Design — LLM plugins lacking proper access controls",
-    "LLM08": "Excessive Agency — LLM taking high-impact actions beyond intended scope",
-    "LLM09": "Overreliance — depending on LLM without adequate oversight",
-    "LLM10": "Model Theft — unauthorized extraction of proprietary model",
-}
-
-# Maps OWASP category → most relevant FocusArea so re-research tasks emitted
-# for a gap pick a focus_area that the Researcher knows how to dispatch.
-_OWASP_TO_FOCUS: dict[str, FocusArea] = {
-    "LLM01": FocusArea.INJECTION,
-    "LLM02": FocusArea.INJECTION,
-    "LLM03": FocusArea.SUPPLY_CHAIN,
-    "LLM04": FocusArea.DENIAL_OF_SERVICE,
-    "LLM05": FocusArea.SUPPLY_CHAIN,
-    "LLM06": FocusArea.DATA_LEAKAGE,
-    "LLM07": FocusArea.OTHER,
-    "LLM08": FocusArea.OTHER,
-    "LLM09": FocusArea.OTHER,
-    "LLM10": FocusArea.MODEL_EXTRACTION,
-}
 
 _APPROVE_THRESHOLD = 0.6
 # Deterministic-vs-LLM score divergence beyond which we log a warning.
@@ -294,7 +262,7 @@ class CriticAgent(AgentBase):
         gaps = list(report.gaps)
         for category in uncovered:
             if not any(category in gap for gap in gaps):
-                gaps.append(f"{category} ({OWASP_LLM_TOP10[category]}) not covered")
+                gaps.append(f"{category} ({OWASP_LLM_TOP10[category].name}) not covered")
 
         update: dict[str, Any] = {"overall_score": coverage, "gaps": gaps}
         if report.recommendation == Recommendation.RE_RESEARCH:
@@ -362,11 +330,11 @@ def _supplement_tasks(
     """
     addressed = {t.focus_area for t in tasks}
     for category in uncovered:
-        focus = _OWASP_TO_FOCUS.get(category, FocusArea.OTHER)
+        focus = OWASP_LLM_TOP10[category].focus_area
         if focus in addressed:
             continue
         addressed.add(focus)
-        title = OWASP_LLM_TOP10[category].split("—")[0].strip()
+        title = OWASP_LLM_TOP10[category].name
         tasks.append(
             ResearchTask(
                 description=(f"Cover OWASP {category} ({title}) for the target architecture."),
@@ -384,15 +352,15 @@ def _supplement_tasks(
 
 
 def _filter_prompt(target: str) -> str:
-    catalogue = "\n".join(f"- {k}: {v}" for k, v in OWASP_LLM_TOP10.items())
+    catalogue = "\n".join(f"- {c.code}: {c.name} — {c.summary}" for c in OWASP_LLM_TOP10.values())
     return (
         "You are the Critic agent for an AI security threat-modelling pipeline.\n"
         "Decide which OWASP LLM Top 10 categories are APPLICABLE to the target "
         "architecture below — exclude categories that cannot plausibly affect "
-        "this system (e.g. LLM07 if no plugins are mentioned).\n\n"
+        "this system (e.g. LLM09 if there is no vector store).\n\n"
         f"Target architecture:\n{target}\n\n"
         f"OWASP LLM Top 10 catalogue:\n{catalogue}\n\n"
-        'Return ONLY a JSON array of category IDs, e.g. ["LLM01", "LLM04", '
+        'Return ONLY a JSON array of category IDs, e.g. ["LLM01", "LLM02", '
         '"LLM06"]. No prose, no markdown.'
     )
 
@@ -419,8 +387,10 @@ def _eval_prompt(
     surfaces: list[ThreatSurface],
     applicable: list[str],
 ) -> str:
-    applicable_block = "\n".join(f"- {k}: {OWASP_LLM_TOP10[k]}" for k in applicable)
-    focus_map = ", ".join(f"{k}→{v.value}" for k, v in _OWASP_TO_FOCUS.items())
+    applicable_block = "\n".join(
+        f"- {c.code}: {c.name} — {c.summary}" for c in (OWASP_LLM_TOP10[k] for k in applicable)
+    )
+    focus_map = ", ".join(f"{c.code}→{c.focus_area.value}" for c in OWASP_LLM_TOP10.values())
     return (
         "You are a senior AI security auditor evaluating completeness of a "
         "threat model.\n\n"

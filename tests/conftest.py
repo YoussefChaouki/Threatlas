@@ -193,8 +193,8 @@ def sample_threat_surfaces(sample_findings: Callable[..., list[Any]]) -> Callabl
         out: list[ThreatSurface] = []
         names = [
             ("Prompt Injection via RAG", Severity.HIGH, "LLM01"),
-            ("Embedding-based PII leakage", Severity.MEDIUM, "LLM06"),
-            ("Compromised model registry", Severity.CRITICAL, "LLM05"),
+            ("Embedding-based PII leakage", Severity.MEDIUM, "LLM02"),
+            ("Compromised model registry", Severity.CRITICAL, "LLM04"),
         ]
         for i in range(count):
             name, severity, owasp = names[i % len(names)]
@@ -247,7 +247,7 @@ def sample_critic_re_research(
     def _factory(score: float = 0.3) -> CriticReport:
         return CriticReport(
             overall_score=score,
-            gaps=["coverage missing for LLM06", "coverage missing for LLM10"],
+            gaps=["coverage missing for LLM02", "coverage missing for LLM06"],
             bias_warnings=["under-represented data leakage findings"],
             recommendation=Recommendation.RE_RESEARCH,
             re_research_tasks=sample_research_tasks(count=2),

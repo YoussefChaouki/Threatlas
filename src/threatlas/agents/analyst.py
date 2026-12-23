@@ -68,14 +68,15 @@ _MIN_TOP_RELEVANCE_FOR_FULL_BAND = 0.6
 # Canonical OWASP LLM Top 10 category per focus area. Used as the
 # deterministic fallback when the LLM emits a null owasp_category for a
 # surface that plainly maps to one (an unauth DoS on an LLM service IS
-# LLM04) — the Critic's coverage score counts owasp_category fields, so
+# LLM06) — the Critic's coverage score counts owasp_category fields, so
 # null surfaces silently freeze the feedback loop. OTHER stays None.
 _FOCUS_TO_OWASP: dict[FocusArea, str | None] = {
     FocusArea.INJECTION: "LLM01",
-    FocusArea.DATA_LEAKAGE: "LLM06",
-    FocusArea.SUPPLY_CHAIN: "LLM05",
-    FocusArea.DENIAL_OF_SERVICE: "LLM04",
-    FocusArea.MODEL_EXTRACTION: "LLM10",
+    FocusArea.DATA_LEAKAGE: "LLM02",
+    FocusArea.SUPPLY_CHAIN: "LLM04",
+    FocusArea.DENIAL_OF_SERVICE: "LLM06",
+    # Since the 2025 edition, model theft is part of Unbounded Consumption.
+    FocusArea.MODEL_EXTRACTION: "LLM06",
     FocusArea.OTHER: None,
 }
 
@@ -371,14 +372,14 @@ class AnalystAgent(AgentBase):
             "rubric above using the target's trust boundaries — do NOT "
             "default to HIGH. If the evidence does not demonstrate impact at "
             "a band for THIS target, pick the lower one.\n"
-            "Pick owasp_category from the OWASP LLM Top 10 (e.g. LLM01, "
+            "Pick owasp_category from the OWASP LLM Top 10 2026 (e.g. LLM01, "
             "LLM02, LLM06, ...). Judge the threat IN THE CONTEXT of the LLM "
-            "service: an unauthenticated DoS on an LLM API is LLM04, data "
-            "exfiltration through the LLM context is LLM06. Default mapping "
+            "service: an unauthenticated DoS on an LLM API is LLM06, data "
+            "exfiltration through the LLM context is LLM02. Default mapping "
             "by focus area when nothing more specific applies: "
-            "injection→LLM01, data_leakage→LLM06, dos→LLM04, "
-            "supply_chain→LLM05, model_extraction→LLM10. "
-            f"{_other_owasp_hint(focus_area)}"
+            "injection→LLM01, data_leakage→LLM02, dos→LLM06, "
+            "supply_chain→LLM04, model_extraction→LLM06. "
+            f"{_owasp_hint(focus_area)}"
             "Use null only when no LLM-specific category fits at all.\n"
             "Return ONLY a JSON object with keys: name, description, "
             "severity, severity_reasoning, attack_vectors, mitigations, "
@@ -440,31 +441,35 @@ Example 3 — MEDIUM
 # --- helpers ---------------------------------------------------------------
 
 
-def _other_owasp_hint(focus_area: FocusArea) -> str:
-    """Category guidance for focus areas that collapse multiple OWASP codes.
+def _owasp_hint(focus_area: FocusArea) -> str:
+    """Category guidance for focus areas that several OWASP codes share.
 
-    LLM02/07/08/09 all map to FocusArea.OTHER — without an explicit label
-    from the LLM these surfaces stay null and the Critic's coverage score
-    can never credit them, freezing the feedback loop below threshold.
-
-    LLM03 (training data poisoning) and LLM05 (supply chain vulnerabilities)
-    both map to FocusArea.SUPPLY_CHAIN, but the default-mapping sentence in
-    the prompt only ever mentions LLM05 — biasing the LLM toward LLM05 even
-    when the finding is specifically about poisoned training data.
+    Without it the LLM falls back to the default mapping (or to null for
+    ``other``), and the Critic's coverage score never credits the remaining
+    categories.
     """
     if focus_area is FocusArea.OTHER:
         return (
-            "For this 'other' focus area, choose the BEST-FITTING of: LLM02 "
-            "(insecure output handling), LLM07 (insecure plugin design), LLM08 "
-            "(excessive agency — autonomous tools, no human approval), LLM09 "
-            "(overreliance). "
+            "For this 'other' focus area, choose the BEST-FITTING of: LLM03 "
+            "(excessive agency — over-privileged tools or plugins, no human "
+            "approval), LLM07 (misinformation — unverified output is trusted), "
+            "LLM08 (hidden context exposure), LLM09 (vector and embedding "
+            "weaknesses), LLM10 (improper output handling). "
         )
     if focus_area is FocusArea.SUPPLY_CHAIN:
         return (
-            "For this 'supply_chain' focus area, use LLM03 (training data "
-            "poisoning) instead of the LLM05 default when the finding is "
+            "For this 'supply_chain' focus area, use LLM05 (data and model "
+            "poisoning) instead of the LLM04 default when the finding is "
             "about corrupted/poisoned training or fine-tuning data rather "
             "than a compromised dependency, artifact, or pipeline component. "
+        )
+    if focus_area is FocusArea.DATA_LEAKAGE:
+        return (
+            "For this 'data_leakage' focus area, use LLM09 (vector and "
+            "embedding weaknesses) instead of the LLM02 default when the leak "
+            "comes from the vector store or retrieval access control, and "
+            "LLM08 (hidden context exposure) when it is the system prompt or "
+            "tool definitions that leak. "
         )
     return ""
 
