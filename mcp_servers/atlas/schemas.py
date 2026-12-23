@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 
 class ATLASTechnique(BaseModel):
-    """Single MITRE ATLAS technique parsed from the STIX 2.1 bundle."""
+    """Single MITRE ATLAS technique parsed from the bundled release."""
 
     technique_id: str
     name: str

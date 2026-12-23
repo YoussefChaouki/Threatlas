@@ -13,6 +13,7 @@ dependencies = [
     "structlog>=24.1",
     "numpy>=1.26",
     "openai>=1.30",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -27,7 +28,7 @@ dev = [
 threatlas-mcp-atlas = "server:main"
 
 [tool.setuptools]
-py-modules = ["server", "stix_loader", "vector_search", "schemas"]
+py-modules = ["server", "atlas_loader", "vector_search", "schemas"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

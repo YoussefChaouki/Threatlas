@@ -1,108 +1,67 @@
 """Tests for the MITRE ATLAS MCP server.
 
-Uses a hand-built minimal STIX bundle (3 techniques, 1 mitigation, 1
-case study) plus a deterministic embed function so we never call
-OpenAI or read a real ATLAS.json.
+Tools run on a hand-built minimal v6 document plus a deterministic embed
+function, so nothing calls OpenAI. One test loads the bundled release.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
+from atlas_loader import AtlasLoadError, load_atlas_techniques, parse_atlas_document
 from schemas import ATLASTechnique, MCPToolError
 from server import get_technique_detail, search_by_tactic, search_techniques, set_search
-from stix_loader import STIXLoadError, parse_atlas_bundle
 from vector_search import ATLASVectorSearch
 
 # --- Fixtures -------------------------------------------------------------
 
 
-def _attack_pattern(
-    stix_id: str,
-    name: str,
-    description: str,
-    technique_id: str,
-    tactic: str,
-) -> dict[str, Any]:
+def _document() -> dict[str, Any]:
+    """Minimal ATLAS v6 document: 4 techniques, 1 mitigation, 1 case study."""
+
+    def link(source: str, kind: str, target: str) -> dict[str, str]:
+        return {"source": source, "target": target, "relationship-type": kind}
+
     return {
-        "type": "attack-pattern",
-        "id": stix_id,
-        "name": name,
-        "description": description,
-        "kill_chain_phases": [
-            {"kill_chain_name": "mitre-atlas", "phase_name": tactic},
-        ],
-        "external_references": [
-            {
-                "source_name": "mitre-atlas",
-                "external_id": technique_id,
-                "url": f"https://atlas.mitre.org/techniques/{technique_id}",
+        "format-version": "6.2.0",
+        "tactics": {
+            "AML.TA0001": {"name": "AI Attack Staging"},
+            "AML.TA0002": {"name": "Reconnaissance"},
+        },
+        "techniques": {
+            "AML.T0051": {
+                "name": "Prompt Injection",
+                "description": "Adversaries may craft inputs that override system instructions.",
             },
-        ],
-    }
-
-
-def _bundle() -> dict[str, Any]:
-    pattern_a = _attack_pattern(
-        "attack-pattern--aaaa",
-        "Prompt Injection",
-        "Adversaries may craft inputs that override system instructions in an LLM.",
-        "AML.T0051",
-        "ml-attack-staging",
-    )
-    pattern_b = _attack_pattern(
-        "attack-pattern--bbbb",
-        "Discover ML Model Family",
-        "Adversaries may identify the family or vendor of a deployed model.",
-        "AML.T0014",
-        "reconnaissance",
-    )
-    pattern_c = _attack_pattern(
-        "attack-pattern--cccc",
-        "Evade ML Model",
-        "Adversaries craft inputs to bypass an ML classifier.",
-        "AML.T0015",
-        "ml-attack-staging",
-    )
-    mitigation = {
-        "type": "course-of-action",
-        "id": "course-of-action--m1",
-        "name": "Input validation",
-    }
-    case_study = {
-        "type": "x-mitre-case-study",
-        "id": "x-mitre-case-study--cs1",
-        "name": "Bing Chat jailbreak (2023)",
-    }
-    relationship = {
-        "type": "relationship",
-        "id": "relationship--r1",
-        "relationship_type": "mitigates",
-        "source_ref": "course-of-action--m1",
-        "target_ref": "attack-pattern--aaaa",
-    }
-    case_study_link = {
-        "type": "relationship",
-        "id": "relationship--r2",
-        "relationship_type": "uses",
-        "source_ref": "attack-pattern--aaaa",
-        "target_ref": "x-mitre-case-study--cs1",
-    }
-    return {
-        "type": "bundle",
-        "id": "bundle--xxxx",
-        "objects": [
-            pattern_a,
-            pattern_b,
-            pattern_c,
-            mitigation,
-            case_study,
-            relationship,
-            case_study_link,
-        ],
+            "AML.T0051.000": {
+                "name": "Direct",
+                "description": "The adversary types the payload as a user of the LLM.",
+            },
+            "AML.T0014": {
+                "name": "Discover ML Model Family",
+                "description": "Adversaries may identify the family of a deployed model.",
+            },
+            "AML.T0015": {
+                "name": "Evade ML Model",
+                "description": "Adversaries craft inputs to bypass an ML classifier.",
+            },
+        },
+        "mitigations": {"AML.M0001": {"name": "Input validation"}},
+        "case-studies": {"AML.CS0001": {"name": "Bing Chat jailbreak (2023)"}},
+        "relationships": {
+            "AML.T0051": {"achieves": [link("AML.T0051", "achieves", "AML.TA0001")]},
+            "AML.T0051.000": {
+                "specializes": [link("AML.T0051.000", "specializes", "AML.T0051")],
+            },
+            "AML.T0014": {"achieves": [link("AML.T0014", "achieves", "AML.TA0002")]},
+            "AML.T0015": {"achieves": [link("AML.T0015", "achieves", "AML.TA0001")]},
+            "AML.M0001": {"mitigates": [link("AML.M0001", "mitigates", "AML.T0051")]},
+            "AML.CS0001": {"employs": [link("AML.CS0001", "employs", "AML.T0051")]},
+        },
     }
 
 
@@ -127,7 +86,7 @@ def _fake_embed_fn() -> Any:
 
 @pytest.fixture()
 async def vector_search() -> AsyncIterator[ATLASVectorSearch]:
-    techniques = parse_atlas_bundle(_bundle())
+    techniques = parse_atlas_document(_document())
     search = ATLASVectorSearch(techniques, embed_fn=_fake_embed_fn())
     set_search(search)
     try:
@@ -136,44 +95,61 @@ async def vector_search() -> AsyncIterator[ATLASVectorSearch]:
         set_search(None)
 
 
-# --- stix_loader ---------------------------------------------------------
+# --- atlas_loader --------------------------------------------------------
 
 
-def test_parse_bundle_extracts_three_techniques() -> None:
-    techniques = parse_atlas_bundle(_bundle())
-    ids = sorted(t.technique_id for t in techniques)
-    assert ids == ["AML.T0014", "AML.T0015", "AML.T0051"]
-
-
-def test_parse_bundle_resolves_mitigations_and_case_studies() -> None:
-    techniques = parse_atlas_bundle(_bundle())
-    by_id = {t.technique_id: t for t in techniques}
-    assert by_id["AML.T0051"].mitigations == ["Input validation"]
-    assert by_id["AML.T0051"].case_studies == ["Bing Chat jailbreak (2023)"]
+def test_parse_document_resolves_relationships() -> None:
+    by_id = {t.technique_id: t for t in parse_atlas_document(_document())}
+    injection = by_id["AML.T0051"]
+    assert injection.tactic == "AI Attack Staging"
+    assert injection.mitigations == ["Input validation"]
+    assert injection.case_studies == ["Bing Chat jailbreak (2023)"]
+    assert injection.subtechniques == ["AML.T0051.000"]
     assert by_id["AML.T0014"].mitigations == []
 
 
-def test_parse_bundle_skips_attack_patterns_without_atlas_id() -> None:
-    bundle = {
-        "type": "bundle",
-        "objects": [
-            {
-                "type": "attack-pattern",
-                "id": "attack-pattern--no-atlas-ref",
-                "name": "Generic ATT&CK technique",
-                "description": "...",
-                "external_references": [
-                    {"source_name": "mitre-attack", "external_id": "T9999"},
-                ],
-            },
-        ],
-    }
-    assert parse_atlas_bundle(bundle) == []
+def test_parse_document_prefixes_subtechniques_with_parent_name() -> None:
+    by_id = {t.technique_id: t for t in parse_atlas_document(_document())}
+    assert by_id["AML.T0051.000"].name == "Prompt Injection: Direct"
 
 
-def test_parse_bundle_rejects_non_object_input() -> None:
-    with pytest.raises(STIXLoadError):
-        parse_atlas_bundle([])
+@pytest.mark.parametrize(
+    "document",
+    [
+        [],
+        {"format-version": "5.0.0", "techniques": {"AML.T0051": {"name": "x"}}},
+        {"techniques": {"AML.T0051": {"name": "x"}}},
+        {"format-version": "6.0.0", "techniques": {}},
+    ],
+)
+def test_parse_document_rejects_unsupported_input(document: Any) -> None:
+    with pytest.raises(AtlasLoadError):
+        parse_atlas_document(document)
+
+
+def test_bundled_release_loads() -> None:
+    """The file we ship must parse — this is what broke silently before."""
+    techniques = load_atlas_techniques()
+    assert len(techniques) > 200
+    by_id = {t.technique_id: t for t in techniques}
+    assert by_id["AML.T0051"].name == "LLM Prompt Injection"
+    assert by_id["AML.T0051.000"].name == "LLM Prompt Injection: Direct"
+    assert all(t.description and t.tactic for t in techniques)
+    assert any(t.mitigations for t in techniques)
+
+
+async def test_concurrent_searches_embed_the_corpus_once() -> None:
+    batches: list[int] = []
+
+    async def embed(texts: list[str]) -> list[list[float]]:
+        batches.append(len(texts))
+        await asyncio.sleep(0)
+        return [[1.0, 0.0] for _ in texts]
+
+    techniques = parse_atlas_document(_document())
+    search = ATLASVectorSearch(techniques, embed_fn=embed)
+    await asyncio.gather(*(search.search("q") for _ in range(5)))
+    assert batches.count(len(techniques)) == 1
 
 
 # --- search_techniques ---------------------------------------------------
@@ -200,12 +176,15 @@ async def test_search_techniques_caps_at_max_results(
     assert parsed[0]["technique_id"] == "AML.T0015"
 
 
-async def test_search_techniques_returns_error_when_stix_missing() -> None:
+async def test_search_techniques_returns_error_when_data_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ATLAS_DATA_PATH", "/nonexistent/ATLAS.yaml")
     set_search(None)  # force re-load on next access
     raw = await search_techniques(query="x", max_results=1)
 
     err = MCPToolError.model_validate_json(raw)
-    assert err.error_type in {"atlas_stix_unavailable", "internal_error"}
+    assert err.error_type == "atlas_data_unavailable"
     assert err.retryable is False
 
 
@@ -237,7 +216,7 @@ async def test_get_technique_detail_unknown_id_returns_error(
 async def test_search_by_tactic_filters_correctly(
     vector_search: ATLASVectorSearch,
 ) -> None:
-    raw = await search_by_tactic(tactic_name="ml-attack-staging")
+    raw = await search_by_tactic(tactic_name="AI Attack Staging")
     parsed = json.loads(raw)
     ids = sorted(item["technique_id"] for item in parsed)
     assert ids == ["AML.T0015", "AML.T0051"]
