@@ -94,9 +94,9 @@ function buildHref(filters: ListReportsParams, overrides: Partial<ListReportsPar
 export default async function HistoryPage({
   searchParams,
 }: {
-  searchParams: SearchParams;
+  searchParams: Promise<SearchParams>;
 }) {
-  const filters = parseFilters(searchParams);
+  const filters = parseFilters(await searchParams);
   const { rows, error } = await loadReports(filters);
   const count = rows?.length ?? 0;
   const offset = filters.offset ?? 0;

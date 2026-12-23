@@ -38,8 +38,10 @@ jobs:
         with:
           node-version: "22"
       - run: npm ci
-      - run: npm run typecheck
+      - run: npm audit --audit-level=high
+      - run: npm run lint
       - run: npm run build
+      - run: npm run typecheck
 
   typecheck:
     runs-on: ubuntu-latest

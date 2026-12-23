@@ -1,6 +1,6 @@
 # Mirador // Frontend
 
-Next.js 14 frontend for the Mirador multi-agent threat-surface analyzer.
+Next.js 16 frontend for the Mirador multi-agent threat-surface analyzer.
 
 Aesthetic: **threat intel terminal**. Dark-only, monospace-only (JetBrains Mono),
 hairlines instead of cards-with-shadows, zero border-radius, dense rows in
@@ -18,7 +18,7 @@ generous negative space. Design tokens live in `tailwind.config.ts` +
 
 ## Stack
 
-- **Next 14** App Router, TypeScript `strict`, server components by default.
+- **Next 16** App Router, TypeScript `strict`, server components by default.
 - **Tailwind 3.4** with full design tokens (surfaces / agents / severity / accent).
 - **shadcn-style primitives** built in-tree (`components/ui/*`) using
   `class-variance-authority` + `clsx` + `tailwind-merge`. No shadcn install — every

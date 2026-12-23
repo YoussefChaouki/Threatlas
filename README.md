@@ -121,7 +121,7 @@ defaulting to HIGH.
   shared metadata vocabulary (`agent`, `iteration`, `step`, `session_id`);
   structured logs (`structlog`) expose per-pass coverage breakdowns.
 - **API + frontend** — FastAPI with SSE streaming (`/analyze/stream`) feeding
-  a Next.js 14 terminal-style UI: live agent pipeline rail, severity
+  a Next.js 16 terminal-style UI: live agent pipeline rail, severity
   spectrum, critic coverage gauge.
 
 ## Quick start
@@ -156,7 +156,7 @@ src/mirador/
 ├── schemas/         Pydantic models — single source of truth
 └── api/             FastAPI app
 mcp_servers/         arxiv/ · nvd/ · atlas/ · code_analysis/   (standalone MCP processes)
-frontend/            Next.js 14 terminal UI
+frontend/            Next.js 16 terminal UI
 tests/eval/          benchmark harness + baseline comparison
 docs/adr/            architecture decision records
 ```

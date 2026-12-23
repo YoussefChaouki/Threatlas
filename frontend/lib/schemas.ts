@@ -62,7 +62,7 @@ export const ThreatReport = z.object({
   threat_surfaces: z.array(ThreatSurface).default([]),
   critic_report: CriticReport,
   iteration_count: z.number(),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 export type ThreatReport = z.infer<typeof ThreatReport>;
 
@@ -72,7 +72,7 @@ export const ThreatReportSummary = z.object({
   target_description: z.string(),
   created_at: z.string(),
   surface_count: z.number(),
-  severity_breakdown: z.record(z.number()).default({}),
+  severity_breakdown: z.record(z.string(), z.number()).default({}),
   focus_areas_covered: z.array(FocusAreaEnum).default([]),
   top_attack_vectors: z.array(z.string()).default([]),
   overall_critic_score: z.number().optional(),
@@ -90,7 +90,7 @@ export const AgentEvent = z.object({
   session_id: z.string(),
   agent: z.string(),
   event_type: z.string(),
-  payload: z.record(z.unknown()).default({}),
+  payload: z.record(z.string(), z.unknown()).default({}),
   timestamp: z.string(),
 });
 export type AgentEvent = z.infer<typeof AgentEvent>;
