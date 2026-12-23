@@ -19,6 +19,28 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "uv==0.11.32"
+      - run: uv export --locked --no-dev --no-emit-project -q -o /tmp/requirements.txt
+      - run: uvx pip-audit==2.10.1 -r /tmp/requirements.txt --disable-pip
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
   typecheck:
     runs-on: ubuntu-latest
     steps:
