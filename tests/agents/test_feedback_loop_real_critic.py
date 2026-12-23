@@ -20,14 +20,13 @@ from typing import Any, cast
 import pytest
 from langgraph.graph import END, StateGraph
 
-from tests.integration.conftest import _FakeMCPClient, _FakeResp, _FakeRoutingLLM
-from threatlas.agents.analyst import AnalystAgent
-from threatlas.agents.critic import OWASP_LLM_TOP10, CriticAgent
-from threatlas.agents.planner import PlannerAgent
-from threatlas.agents.researcher import ResearcherAgent
-from threatlas.agents.writer import WriterAgent
-from threatlas.graph.edges import route_after_critic
-from threatlas.schemas.models import (
+from mirador.agents.analyst import AnalystAgent
+from mirador.agents.critic import OWASP_LLM_TOP10, CriticAgent
+from mirador.agents.planner import PlannerAgent
+from mirador.agents.researcher import ResearcherAgent
+from mirador.agents.writer import WriterAgent
+from mirador.graph.edges import route_after_critic
+from mirador.schemas.models import (
     AgentState,
     FindingResult,
     FocusArea,
@@ -35,6 +34,7 @@ from threatlas.schemas.models import (
     ResearchTask,
     ThreatReport,
 )
+from tests.integration.conftest import _FakeMCPClient, _FakeResp, _FakeRoutingLLM
 
 pytestmark = pytest.mark.asyncio
 

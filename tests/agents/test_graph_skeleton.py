@@ -1,20 +1,22 @@
 """Tests for the LangGraph routing logic and graph construction."""
 
-from typing import cast
+from typing import Any, cast
+from unittest.mock import MagicMock
 
 import pytest
 
-from threatlas.graph.edges import route_after_critic
-from threatlas.graph.graph import build_graph
-from threatlas.graph.state import AgentState
-from threatlas.schemas.models import (
+from mirador.graph.edges import route_after_critic
+from mirador.graph.graph import build_graph
+from mirador.graph.state import AgentState
+from mirador.memory.semantic import SemanticMemory
+from mirador.schemas.models import (
     CriticReport,
     FocusArea,
     Priority,
     Recommendation,
     ResearchTask,
 )
-from threatlas.settings import get_settings
+from mirador.settings import get_settings
 
 _MAX_ITERATIONS = get_settings().max_iterations
 
@@ -121,3 +123,21 @@ def test_build_graph_returns_compiled_graph() -> None:
 def test_build_graph_with_none_checkpointer() -> None:
     compiled = build_graph(checkpointer=None)
     assert compiled is not None
+
+
+def _agent_behind(graph: Any, node: str) -> Any:
+    """Return the agent instance whose bound ``run`` backs ``node``."""
+    return graph.nodes[node].bound.afunc.__self__
+
+
+def test_build_graph_wires_the_pattern_library_into_the_analyst() -> None:
+    pool = MagicMock()
+    analyst = _agent_behind(build_graph(pg_pool=pool), "analyst")
+    assert isinstance(analyst._semantic_memory, SemanticMemory)
+    assert analyst._semantic_memory._pool is pool
+    assert analyst._embed_fn is not None
+
+
+def test_build_graph_without_pool_leaves_the_analyst_without_patterns() -> None:
+    analyst = _agent_behind(build_graph(), "analyst")
+    assert analyst._semantic_memory is None

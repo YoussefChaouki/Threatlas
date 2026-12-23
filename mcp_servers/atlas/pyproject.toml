@@ -3,16 +3,17 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "threatlas-mcp-atlas"
+name = "mirador-mcp-atlas"
 version = "0.1.0"
-description = "MITRE ATLAS MCP server with in-memory vector search for the Threatlas pipeline"
+description = "MITRE ATLAS MCP server with in-memory vector search for the Mirador pipeline"
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=0.9",
+    "mcp>=1.10,<2",
     "pydantic>=2.5",
     "structlog>=24.1",
     "numpy>=1.26",
     "openai>=1.30",
+    "pyyaml>=6.0",
 ]
 
 [project.optional-dependencies]
@@ -24,10 +25,10 @@ dev = [
 ]
 
 [project.scripts]
-threatlas-mcp-atlas = "server:main"
+mirador-mcp-atlas = "server:main"
 
 [tool.setuptools]
-py-modules = ["server", "stix_loader", "vector_search", "schemas"]
+py-modules = ["server", "atlas_loader", "vector_search", "schemas"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

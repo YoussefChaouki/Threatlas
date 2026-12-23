@@ -8,11 +8,11 @@
 
 ## Contexte
 
-Threatlas est un système multi-agent. Le cas d'usage doit démontrer la valeur du multi-agent (pas juste un RAG amélioré) et s'intégrer dans l'arc AI Security (Threatlas → ThreatRAG → RedTeamForge).
+Mirador est un système multi-agent. Le cas d'usage doit démontrer la valeur du multi-agent (pas juste un RAG amélioré) et s'intégrer dans l'arc AI Security (Mirador → ThreatRAG → RedTeamForge).
 
 ## Décision
 
-Threatlas implémente **AI Vulnerability Intelligence** : donné une description d'architecture AI, Threatlas produit automatiquement un ThreatReport structuré avec attack surfaces, CVEs, papers académiques, et mitigations.
+Mirador implémente **AI Vulnerability Intelligence** : donné une description d'architecture AI, Mirador produit automatiquement un ThreatReport structuré avec attack surfaces, CVEs, papers académiques, et mitigations.
 
 ## Options considérées
 
@@ -26,10 +26,10 @@ Threatlas implémente **AI Vulnerability Intelligence** : donné une description
 ## Conséquences
 
 **Positives :**
-- Arc narratif cohérent : Threatlas (research) → ThreatRAG (map) → RedTeamForge (exec)
+- Arc narratif cohérent : Mirador (research) → ThreatRAG (map) → RedTeamForge (exec)
 - Agents ont des rôles distincts et défendables : Planner décompose en FocusArea, Researcher ground les données factuelles, Critic évalue contre checklist OWASP/ATLAS
 - Sources de preuves spécialisées via MCP : arXiv + NVD + MITRE ATLAS
-- Demo story tangible : "Je donne CITADEL à Threatlas → il identifie 7 attack surfaces avec CVE references"
+- Demo story tangible : "Je donne CITADEL à Mirador → il identifie 7 attack surfaces avec CVE references"
 
 **Négatives :**
 - Qualité des résultats dépend des données (NVD, arxiv) — risque de hallucination sur les identifiants

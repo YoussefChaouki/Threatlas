@@ -14,9 +14,34 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install "ruff==0.15.12"
-      - run: ruff check .
-      - run: ruff format --check .
+      - run: pip install "uv==0.11.32"
+      - run: uv sync --locked --extra dev
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install "uv==0.11.32"
+      - run: uv export --locked --no-dev --no-emit-project -q -o /tmp/requirements.txt
+      - run: uvx pip-audit==2.10.1 -r /tmp/requirements.txt --disable-pip
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
 
   typecheck:
     runs-on: ubuntu-latest
@@ -25,8 +50,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install ".[dev]"
-      - run: mypy -p threatlas --strict
+      - run: pip install "uv==0.11.32"
+      - run: uv sync --locked --extra dev
+      - run: uv run mypy -p mirador --strict
 
   test:
     runs-on: ubuntu-latest
@@ -34,11 +60,11 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_DB: threatlas
-          POSTGRES_USER: threatlas
-          POSTGRES_PASSWORD: threatlas
+          POSTGRES_DB: mirador
+          POSTGRES_USER: mirador
+          POSTGRES_PASSWORD: mirador
         options: >-
-          --health-cmd "pg_isready -U threatlas"
+          --health-cmd "pg_isready -U mirador"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -58,11 +84,48 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install ".[dev]"
-      - run: pytest tests/ -m "not integration" --cov=threatlas --cov-report=term || [ $? -eq 5 ]
+      - run: pip install "uv==0.11.32"
+      - run: uv sync --locked --extra dev
+      - run: uv run pytest tests/ --cov=mirador --cov-report=term --cov-fail-under=80
         env:
           OPENAI_API_KEY: sk-test-placeholder
           LANGFUSE_PUBLIC_KEY: pk-test-placeholder
           LANGFUSE_SECRET_KEY: sk-test-placeholder
           REDIS_URL: redis://localhost:6379
-          POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@localhost:5432/threatlas
+          POSTGRES_DSN: postgresql+asyncpg://mirador:mirador@localhost:5432/mirador
+
+  mcp-servers:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        server: [arxiv, nvd, atlas, code_analysis]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install "uv==0.11.32"
+      - run: uv sync --locked --extra dev
+      - run: uv run --project "$GITHUB_WORKSPACE" pytest tests
+        working-directory: mcp_servers/${{ matrix.server }}
+
+  image:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: sk-test-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build app
+      - name: Every MCP server boots inside the image
+        run: docker compose run --rm --no-deps app python scripts/check_mcp_servers.py
+      - name: The stack comes up healthy
+        run: |
+          docker compose up -d app
+          for _ in $(seq 30); do
+            if curl -fsS localhost:8000/health | grep '"status":"ok"'; then exit 0; fi
+            sleep 2
+          done
+          docker compose logs app
+          exit 1

@@ -1,4 +1,4 @@
-"""Compare Threatlas multi-agent coverage against a single-prompt baseline.
+"""Compare Mirador multi-agent coverage against a single-prompt baseline.
 
 Runs both strategies over every benchmark architecture, prints a
 comparison table, and writes ``docs/EVAL_RESULTS.md``. This is the
@@ -24,21 +24,21 @@ from pathlib import Path
 from tests.eval.architectures import ARCHITECTURES, Architecture
 from tests.eval.harness import (
     CoverageResult,
-    _run_threatlas,
-    _score_threatlas,
+    _run_mirador,
+    _score_mirador,
     run_single_prompt_baseline,
 )
 
 EVAL_RESULTS_PATH = Path(__file__).resolve().parent.parent / "docs" / "EVAL_RESULTS.md"
 
 
-async def _threatlas_result(arch: Architecture, *, use_real_llm: bool) -> CoverageResult:
+async def _mirador_result(arch: Architecture, *, use_real_llm: bool) -> CoverageResult:
     import time
 
     start = time.perf_counter()
-    report = await _run_threatlas(arch, use_real_llm=use_real_llm)
+    report = await _run_mirador(arch, use_real_llm=use_real_llm)
     latency = time.perf_counter() - start
-    return _score_threatlas(arch, report, latency)
+    return _score_mirador(arch, report, latency)
 
 
 async def _baseline_result(arch: Architecture, *, use_mock: bool) -> CoverageResult:
@@ -55,17 +55,17 @@ def _pct(value: float) -> str:
 
 def _render_table(rows: list[tuple[CoverageResult, CoverageResult]]) -> str:
     lines = [
-        "| Architecture | Threatlas OWASP% | Baseline OWASP% | Δ OWASP | "
-        "Threatlas Surface% | Baseline Surface% | Δ Surface |",
+        "| Architecture | Mirador OWASP% | Baseline OWASP% | Δ OWASP | "
+        "Mirador Surface% | Baseline Surface% | Δ Surface |",
         "|---|---|---|---|---|---|---|",
     ]
-    for threatlas, base in rows:
-        d_owasp = threatlas.owasp_coverage - base.owasp_coverage
-        d_surface = threatlas.surface_coverage - base.surface_coverage
+    for mirador, base in rows:
+        d_owasp = mirador.owasp_coverage - base.owasp_coverage
+        d_surface = mirador.surface_coverage - base.surface_coverage
         lines.append(
-            f"| `{threatlas.architecture_id}` | {_pct(threatlas.owasp_coverage)} | "
+            f"| `{mirador.architecture_id}` | {_pct(mirador.owasp_coverage)} | "
             f"{_pct(base.owasp_coverage)} | {d_owasp * 100:+5.1f} | "
-            f"{_pct(threatlas.surface_coverage)} | {_pct(base.surface_coverage)} | "
+            f"{_pct(mirador.surface_coverage)} | {_pct(base.surface_coverage)} | "
             f"{d_surface * 100:+5.1f} |"
         )
     return "\n".join(lines)
@@ -75,26 +75,26 @@ def _render_markdown(
     rows: list[tuple[CoverageResult, CoverageResult]], *, used_real_llm: bool
 ) -> str:
     n = len(rows) or 1
-    threatlas_owasp = sum(r[0].owasp_coverage for r in rows) / n
+    mirador_owasp = sum(r[0].owasp_coverage for r in rows) / n
     base_owasp = sum(r[1].owasp_coverage for r in rows) / n
-    threatlas_surface = sum(r[0].surface_coverage for r in rows) / n
+    mirador_surface = sum(r[0].surface_coverage for r in rows) / n
     base_surface = sum(r[1].surface_coverage for r in rows) / n
     mode = "live LLM" if used_real_llm else "offline mock (deterministic)"
     return (
-        "# Threatlas Evaluation Results\n\n"
+        "# Mirador Evaluation Results\n\n"
         f"_Generated {datetime.now(UTC).isoformat(timespec='seconds')} "
         f"— mode: {mode}._\n\n"
-        "Multi-agent Threatlas vs. a single-prompt baseline across "
+        "Multi-agent Mirador vs. a single-prompt baseline across "
         f"{len(rows)} benchmark architectures. Coverage = fraction of the "
         "expected OWASP LLM Top 10 categories / threat surfaces found.\n\n"
         f"{_render_table(rows)}\n\n"
         "## Aggregate\n\n"
-        "| Metric | Threatlas | Baseline | Delta |\n"
+        "| Metric | Mirador | Baseline | Delta |\n"
         "|---|---|---|---|\n"
-        f"| Mean OWASP coverage | {_pct(threatlas_owasp)} | {_pct(base_owasp)} | "
-        f"{(threatlas_owasp - base_owasp) * 100:+.1f} |\n"
-        f"| Mean surface coverage | {_pct(threatlas_surface)} | {_pct(base_surface)} | "
-        f"{(threatlas_surface - base_surface) * 100:+.1f} |\n"
+        f"| Mean OWASP coverage | {_pct(mirador_owasp)} | {_pct(base_owasp)} | "
+        f"{(mirador_owasp - base_owasp) * 100:+.1f} |\n"
+        f"| Mean surface coverage | {_pct(mirador_surface)} | {_pct(base_surface)} | "
+        f"{(mirador_surface - base_surface) * 100:+.1f} |\n"
     )
 
 
@@ -108,13 +108,13 @@ async def main(*, use_mock: bool) -> None:
     rows: list[tuple[CoverageResult, CoverageResult]] = []
     for arch in ARCHITECTURES:
         print(f">>> {arch.id}: {arch.description[:70]}…")
-        threatlas = await _threatlas_result(arch, use_real_llm=use_real_llm)
+        mirador = await _mirador_result(arch, use_real_llm=use_real_llm)
         base = await _baseline_result(arch, use_mock=use_mock)
-        rows.append((threatlas, base))
+        rows.append((mirador, base))
         print(
-            f"    Threatlas  owasp={_pct(threatlas.owasp_coverage)} "
-            f"surface={_pct(threatlas.surface_coverage)} "
-            f"(surfaces={threatlas.surface_count}, iters={threatlas.iteration_count})"
+            f"    Mirador  owasp={_pct(mirador.owasp_coverage)} "
+            f"surface={_pct(mirador.surface_coverage)} "
+            f"(surfaces={mirador.surface_count}, iters={mirador.iteration_count})"
         )
         print(f"    base   owasp={_pct(base.owasp_coverage)} surface={_pct(base.surface_coverage)}")
 

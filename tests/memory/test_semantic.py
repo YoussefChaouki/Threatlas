@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from threatlas.memory.semantic import SemanticMemory
+from mirador.memory.semantic import SemanticMemory
 
 
 def _pool_with_rows(rows: list[dict[str, Any]]) -> Any:

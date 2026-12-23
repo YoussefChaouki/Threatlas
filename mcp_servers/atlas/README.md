@@ -1,7 +1,7 @@
-# threatlas-mcp-atlas
+# mirador-mcp-atlas
 
-MITRE ATLAS MCP server. Exposes 3 stdio tools backed by a local STIX 2.1
-bundle and an in-memory cosine-similarity index over OpenAI
+MITRE ATLAS MCP server. Exposes 3 stdio tools backed by a bundled ATLAS release
+and an in-memory cosine-similarity index over OpenAI
 `text-embedding-3-small` vectors.
 
 ## Tools
@@ -11,21 +11,18 @@ bundle and an in-memory cosine-similarity index over OpenAI
 - `get_technique_detail(technique_id)` — exact lookup by ATLAS id (e.g.
   `AML.T0051`).
 - `search_by_tactic(tactic_name)` — case-insensitive filter by ATLAS
-  kill-chain phase.
+  tactic name.
 
 ## Setup
 
-The server reads the ATLAS STIX bundle from `ATLAS_STIX_PATH` (defaults to
-`<repo>/data/atlas/ATLAS.json`). Download it once before launching:
+The ATLAS 2026.11 release (format v6) is bundled in `data/`, under its own
+Apache 2.0 license, so there is nothing to download. To use another release, get
+a `dist/v6/ATLAS-<version>.yaml` file from
+[mitre-atlas/atlas-data](https://github.com/mitre-atlas/atlas-data) and point
+`ATLAS_DATA_PATH` at it.
 
-```bash
-mkdir -p data/atlas
-curl -L -o data/atlas/ATLAS.json \
-  https://raw.githubusercontent.com/mitre-atlas/atlas-data/main/dist/ATLAS.json
-```
-
-`OPENAI_API_KEY` must be set so the embedding index can be built at
-startup. Tests inject a deterministic embed function and never hit the
+`OPENAI_API_KEY` must be set: the embedding index is built on the
+first search. Tests inject a deterministic embed function and never hit the
 OpenAI API.
 
 ## Run

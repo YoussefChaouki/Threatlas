@@ -13,6 +13,7 @@ Every tool returns a JSON string. On failure the JSON is an
 from __future__ import annotations
 
 import asyncio
+import sys
 
 import structlog
 from client import ArxivAPIError, ArxivClient
@@ -21,7 +22,7 @@ from schemas import ArxivPaper, MCPToolError
 
 logger = structlog.get_logger(__name__)
 
-mcp = FastMCP(name="threatlas-mcp-arxiv")
+mcp = FastMCP(name="mirador-mcp-arxiv")
 
 _client: ArxivClient | None = None
 
@@ -100,6 +101,8 @@ async def get_full_text(arxiv_id: str) -> str:
 
 def main() -> None:
     """Entry point: run the MCP server over stdio."""
+    # stdout carries the MCP protocol: a log line there corrupts the stream.
+    structlog.configure(logger_factory=structlog.PrintLoggerFactory(sys.stderr))
     asyncio.run(mcp.run_stdio_async())
 
 

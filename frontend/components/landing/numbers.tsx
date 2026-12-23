@@ -9,51 +9,47 @@ interface Metric {
   tone?: "default" | "accent" | "crit";
 }
 
+// Source: docs/EVAL_RESULTS.md (June 2026, live GPT-4o, 5 architectures).
 const METRICS: Metric[] = [
   {
-    label: "P50 latency",
-    value: "47",
-    unit: "s",
-    tone: "accent",
-    desc: "One iteration, 3–4 ResearchTasks. Target P50 < 60s · P95 < 180s.",
-  },
-  {
-    label: "OWASP coverage",
-    value: "82",
+    label: "Surface coverage",
+    value: "80",
     unit: "%",
-    desc: "Of LLM Top 10 categories surfaced across 5 reference architectures. Target ≥ 70%.",
+    tone: "accent",
+    desc: "Expected threat surfaces found across 5 reference architectures.",
   },
   {
     label: "Δ vs single-prompt",
-    value: "+38",
-    unit: "%",
+    value: "+53",
+    unit: "pts",
     tone: "accent",
-    desc: "Additional surfaces found by the multi-agent loop vs. a one-shot prompt baseline.",
+    desc: "Surface coverage of the multi-agent loop vs. a one-shot prompt baseline (26.7%).",
   },
   {
-    label: "Avg cost / report",
-    value: "$0.07",
-    desc: "Across the eval harness · ~8.2K tokens · 2 iterations median.",
+    label: "OWASP coverage",
+    value: "80",
+    unit: "%",
+    desc: "Expected OWASP categories found. The one-shot baseline, asked to list them, reaches 93%.",
+  },
+  {
+    label: "P50 latency",
+    value: "~75",
+    unit: "s",
+    desc: "Per report, one to two research passes.",
   },
 ];
 
-interface OwaspCell {
-  id: string;
-  name: string;
-  state?: "hit" | "crit";
-}
-
-const OWASP: OwaspCell[] = [
-  { id: "LLM01", name: "prompt injection", state: "crit" },
-  { id: "LLM02", name: "insecure output", state: "hit" },
-  { id: "LLM03", name: "training poison", state: "hit" },
-  { id: "LLM04", name: "model dos", state: "hit" },
-  { id: "LLM05", name: "supply chain", state: "hit" },
-  { id: "LLM06", name: "sensitive info", state: "hit" },
-  { id: "LLM07", name: "insecure plugin", state: "hit" },
-  { id: "LLM08", name: "excessive agency", state: "hit" },
-  { id: "LLM09", name: "overreliance" },
-  { id: "LLM10", name: "model theft" },
+const OWASP = [
+  { id: "LLM01", name: "prompt injection" },
+  { id: "LLM02", name: "sensitive info" },
+  { id: "LLM03", name: "excessive agency" },
+  { id: "LLM04", name: "supply chain" },
+  { id: "LLM05", name: "data poisoning" },
+  { id: "LLM06", name: "unbounded use" },
+  { id: "LLM07", name: "misinformation" },
+  { id: "LLM08", name: "hidden context" },
+  { id: "LLM09", name: "vector weakness" },
+  { id: "LLM10", name: "improper output" },
 ];
 
 export function Numbers() {
@@ -62,7 +58,7 @@ export function Numbers() {
       id="metrics"
       num="04"
       title="Numbers that matter"
-      meta="eval harness · 5 architectures"
+      meta="measured june 2026 · 5 architectures"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-border">
         {METRICS.map((m) => (
@@ -95,31 +91,19 @@ export function Numbers() {
 
       <div className="border border-border bg-bg-card p-ds-6">
         <h3 className="m-0 mb-[6px] text-[14px] font-medium text-fg flex items-baseline gap-[14px]">
-          OWASP LLM Top 10 · 2025
-          <span className="text-accent text-[20px] font-semibold">8</span>
-          <span className="text-fg-faint text-[13px]">/ 10 covered</span>
+          OWASP LLM Top 10 · 2026
         </h3>
         <div className="text-[11.5px] text-fg-muted mb-ds-5 tracking-[0.04em]">
-          Sample run · RAG pipeline with arxiv tool access · iter 2
+          The categories every report is scored against
         </div>
         <div className="grid grid-cols-5 lg:grid-cols-10 gap-[4px]">
           {OWASP.map((c) => (
             <div
               key={c.id}
-              className={cn(
-                "aspect-[1.2] border flex flex-col justify-between p-[7px] text-[10px] transition-colors duration-200",
-                c.state === "crit" && "bg-sev-critical/[0.07] border-sev-critical/50 text-sev-critical",
-                c.state === "hit" && "bg-accent/[0.07] border-accent/50 text-accent",
-                !c.state && "border-border text-fg-faint",
-              )}
+              className="aspect-[1.2] border border-border flex flex-col justify-between p-[7px] text-[10px] text-accent"
             >
               <span className="font-semibold tracking-[0.04em]">{c.id}</span>
-              <span
-                className={cn(
-                  "text-[8.5px] tracking-[0.04em] leading-[1.2]",
-                  c.state ? "text-fg-muted" : "text-fg-faint",
-                )}
-              >
+              <span className="text-[8.5px] tracking-[0.04em] leading-[1.2] text-fg-muted">
                 {c.name}
               </span>
             </div>
