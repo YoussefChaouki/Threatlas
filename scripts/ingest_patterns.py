@@ -6,7 +6,7 @@ Sources:
    ATLAS MCP server (overridable via ``ATLAS_DATA_PATH``). The server's own
    loader is reused so the two stay consistent.
 
-2. **OWASP LLM Top 10**, from :mod:`threatlas.owasp`.
+2. **OWASP LLM Top 10**, from :mod:`mirador.owasp`.
 
 For every pattern we compute a 1536-dim ``text-embedding-3-small``
 embedding and upsert into the ``threat_patterns`` table. The upsert is
@@ -38,9 +38,9 @@ from uuid import uuid4
 import asyncpg
 import structlog
 
-from threatlas.memory.postgres import to_asyncpg_dsn
-from threatlas.owasp import OWASP_LLM_TOP10, OWASP_VERSION
-from threatlas.settings import get_settings
+from mirador.memory.postgres import to_asyncpg_dsn
+from mirador.owasp import OWASP_LLM_TOP10, OWASP_VERSION
+from mirador.settings import get_settings
 
 logger = structlog.get_logger(__name__)
 

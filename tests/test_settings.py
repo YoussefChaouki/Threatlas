@@ -1,4 +1,4 @@
-"""Tests for ``threatlas.settings``."""
+"""Tests for ``mirador.settings``."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from typing import Any
 
 from pydantic import SecretStr
 
-import threatlas.settings as settings_module
-from threatlas.settings import Settings, get_settings
+import mirador.settings as settings_module
+from mirador.settings import Settings, get_settings
 
 
 def test_settings_constructs_with_required_fields(monkeypatch: Any) -> None:

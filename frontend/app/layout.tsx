@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Threatlas // Multi-agent threat-surface analyzer",
+  title: "Mirador // Multi-agent threat-surface analyzer",
   description:
     "Describe an AI architecture in plain language. Five specialized agents research, synthesize, criticize, and ship a structured ThreatReport in under sixty seconds.",
 };

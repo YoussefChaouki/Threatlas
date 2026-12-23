@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 from structlog.testing import capture_logs
 
+from mirador.mcp import TOOL_REGISTRY
+from mirador.mcp.client import MCPClient, _default_server_configs
+from mirador.settings import Settings
 from scripts.check_mcp_servers import list_server_tools
-from threatlas.mcp import TOOL_REGISTRY
-from threatlas.mcp.client import MCPClient, _default_server_configs
-from threatlas.settings import Settings
 
 _SERVERS_DIR = Path(__file__).resolve().parents[2] / "mcp_servers"
 
@@ -26,7 +26,7 @@ def test_servers_receive_only_the_credentials_they_need(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings = Settings(openai_api_key="sk-openai", nvd_api_key="nvd-key")  # type: ignore[arg-type]
-    monkeypatch.setattr("threatlas.mcp.client.get_settings", lambda: settings)
+    monkeypatch.setattr("mirador.mcp.client.get_settings", lambda: settings)
 
     configs = _default_server_configs()
 

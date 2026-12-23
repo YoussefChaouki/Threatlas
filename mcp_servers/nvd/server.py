@@ -26,7 +26,7 @@ from schemas import CVEEntry, MCPToolError
 
 logger = structlog.get_logger(__name__)
 
-mcp = FastMCP(name="threatlas-mcp-nvd")
+mcp = FastMCP(name="mirador-mcp-nvd")
 
 _client: NVDClient | None = None
 

@@ -1,7 +1,7 @@
-# Threatlas — Data Models (Source de Vérité)
+# Mirador — Data Models (Source de Vérité)
 
 Ce document est la référence pour tous les schémas Pydantic v2 du projet.
-**Implémentation :** `src/threatlas/schemas/models.py`
+**Implémentation :** `src/mirador/schemas/models.py`
 **Règle :** toujours importer depuis ce module. Ne jamais redéfinir.
 
 ---

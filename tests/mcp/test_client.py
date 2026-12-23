@@ -1,4 +1,4 @@
-"""Tests for the Threatlas MCP client wrapper.
+"""Tests for the Mirador MCP client wrapper.
 
 Stdio sessions are stubbed out completely: tests inject a fake
 ``ClientSession`` straight into :class:`MCPClient` so we never spawn a
@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from mcp.types import CallToolResult, TextContent
 
-from threatlas.exceptions import MCPClientError
-from threatlas.mcp import TOOL_REGISTRY, MCPClient, get_server_for_tool
+from mirador.exceptions import MCPClientError
+from mirador.mcp import TOOL_REGISTRY, MCPClient, get_server_for_tool
 
 
 class _FakeSession:

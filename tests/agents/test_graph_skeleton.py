@@ -5,18 +5,18 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from threatlas.graph.edges import route_after_critic
-from threatlas.graph.graph import build_graph
-from threatlas.graph.state import AgentState
-from threatlas.memory.semantic import SemanticMemory
-from threatlas.schemas.models import (
+from mirador.graph.edges import route_after_critic
+from mirador.graph.graph import build_graph
+from mirador.graph.state import AgentState
+from mirador.memory.semantic import SemanticMemory
+from mirador.schemas.models import (
     CriticReport,
     FocusArea,
     Priority,
     Recommendation,
     ResearchTask,
 )
-from threatlas.settings import get_settings
+from mirador.settings import get_settings
 
 _MAX_ITERATIONS = get_settings().max_iterations
 

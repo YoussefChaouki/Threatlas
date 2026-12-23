@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Mirrors src/threatlas/schemas/models.py. Kept narrow on purpose — only
+// Mirrors src/mirador/schemas/models.py. Kept narrow on purpose — only
 // the fields the frontend actually reads. Unknown extra keys are stripped.
 
 export const FocusAreaEnum = z.enum([

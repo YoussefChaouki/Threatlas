@@ -20,11 +20,11 @@ interface GlyphProps {
 //   analyst    teal    #5ed4c1
 //   critic     coral   #ff8a7e
 //   writer     lime    #9ee87a
-export function ThreatlasGlyph({
+export function MiradorGlyph({
   className,
   variant = "compact",
   size,
-  title = "threatlas",
+  title = "mirador",
 }: GlyphProps) {
   if (variant === "wide") {
     return (

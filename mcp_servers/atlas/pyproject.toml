@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "threatlas-mcp-atlas"
+name = "mirador-mcp-atlas"
 version = "0.1.0"
-description = "MITRE ATLAS MCP server with in-memory vector search for the Threatlas pipeline"
+description = "MITRE ATLAS MCP server with in-memory vector search for the Mirador pipeline"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=1.10,<2",
@@ -25,7 +25,7 @@ dev = [
 ]
 
 [project.scripts]
-threatlas-mcp-atlas = "server:main"
+mirador-mcp-atlas = "server:main"
 
 [tool.setuptools]
 py-modules = ["server", "atlas_loader", "vector_search", "schemas"]

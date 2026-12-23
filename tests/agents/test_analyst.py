@@ -13,9 +13,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from threatlas.agents.analyst import AnalystAgent
-from threatlas.exceptions import AgentError
-from threatlas.schemas.models import (
+from mirador.agents.analyst import AnalystAgent
+from mirador.exceptions import AgentError
+from mirador.schemas.models import (
     AgentState,
     CriticReport,
     FindingResult,
@@ -768,8 +768,8 @@ async def test_analyst_gate_runs_once_per_focus_group() -> None:
 
 def test_analyst_helpers_downgrade_severity() -> None:
     """Direct unit test on the band ordering."""
-    from threatlas.agents.analyst import _downgrade_severity
-    from threatlas.schemas.models import Severity
+    from mirador.agents.analyst import _downgrade_severity
+    from mirador.schemas.models import Severity
 
     assert _downgrade_severity(Severity.CRITICAL) == Severity.HIGH
     assert _downgrade_severity(Severity.HIGH) == Severity.MEDIUM

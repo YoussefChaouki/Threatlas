@@ -1,4 +1,4 @@
-"""Tests for the Threatlas FastAPI app.
+"""Tests for the Mirador FastAPI app.
 
 Every test builds a fresh app via :func:`create_app` and overrides the
 dependency providers so no real Redis / Postgres / pipeline runs.
@@ -14,15 +14,15 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
-from threatlas.api.main import (
+from mirador.api.main import (
     create_app,
     get_pg_pool,
     get_pipeline_runner,
     get_pipeline_streamer,
     get_redis,
 )
-from threatlas.exceptions import AgentError
-from threatlas.schemas.models import AgentEvent
+from mirador.exceptions import AgentError
+from mirador.schemas.models import AgentEvent
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -250,8 +250,8 @@ def test_get_report_serves_from_cache_when_pool_unavailable(
     sample_threat_report: Callable[..., Any],
 ) -> None:
     """Writer-populated cache serves /report/{id} even with no pgvector pool."""
-    from threatlas.agents.writer import _summary_from_report
-    from threatlas.memory.report_cache import get_report_cache
+    from mirador.agents.writer import _summary_from_report
+    from mirador.memory.report_cache import get_report_cache
 
     report = sample_threat_report()
     summary = _summary_from_report(report, session_id="sess-x", plan=[])
@@ -268,8 +268,8 @@ def test_get_report_prefers_cache_over_pool(
     sample_threat_report: Callable[..., Any],
 ) -> None:
     """Cache hits short-circuit the pgvector lookup."""
-    from threatlas.agents.writer import _summary_from_report
-    from threatlas.memory.report_cache import get_report_cache
+    from mirador.agents.writer import _summary_from_report
+    from mirador.memory.report_cache import get_report_cache
 
     report = sample_threat_report()
     summary = _summary_from_report(report, session_id="sess-y", plan=[])

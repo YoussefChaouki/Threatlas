@@ -1,4 +1,4 @@
-# Threatlas — Multi-agent AI Vulnerability Intelligence
+# Mirador — Multi-agent AI Vulnerability Intelligence
 
 [![CI](https://github.com/YoussefChaouki/Threatlas/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefChaouki/Threatlas/actions/workflows/ci.yml)
 ![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)
@@ -6,9 +6,9 @@
 ![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1c3c3c)
 ![License: MIT](https://img.shields.io/badge/license-MIT-yellow)
 
-*Formerly NEXUS. Not affiliated with ThreatModeler or ThreatModeler Nexus.*
+*Formerly Threatlas, originally NEXUS. Not affiliated with ThreatModeler or ThreatModeler Nexus.*
 
-Describe an AI deployment in plain English — Threatlas returns a structured
+Describe an AI deployment in plain English — Mirador returns a structured
 **ThreatReport**: attack surfaces with calibrated severity, CVE references,
 arXiv papers, MITRE ATLAS techniques, OWASP LLM Top 10 mapping, and
 mitigations. Five specialized agents research, synthesize, and *criticize*
@@ -21,7 +21,7 @@ deterministically-computed threshold.
 
 A single "you are a security expert" prompt produces plausible-sounding but
 shallow threat models: no evidence, flat severity, and whatever OWASP
-categories the model happens to remember. Threatlas splits the job across five
+categories the model happens to remember. Mirador splits the job across five
 LangGraph nodes sharing one typed `AgentState`, with a bounded feedback loop
 between Critic and Researcher:
 
@@ -71,7 +71,7 @@ flowchart LR
 into the Researcher's automatic fan-out — call it directly via its MCP tools
 for now. MITRE ATLAS runs on the bundled 2026.11 release (Apache 2.0).
 
-## Evaluation — Threatlas vs a single prompt
+## Evaluation — Mirador vs a single prompt
 
 Measured by `scripts/compare_baseline.py` against live GPT-4o on the 5-target
 benchmark in `tests/eval/architectures.py` (same extractors and metrics for
@@ -81,7 +81,7 @@ both strategies — full table in [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)):
 > Analyst did not yet read the ATLAS/OWASP pattern library. They have to be
 > measured again with the current pipeline.
 
-| Metric | Threatlas | Single-prompt baseline |
+| Metric | Mirador | Single-prompt baseline |
 |--------|-------|------------------------|
 | Expected threat-surface coverage (mean) | **80.0%** | 26.7% |
 | OWASP LLM Top 10 category coverage (mean) | 80.0% | 93.3%* |
@@ -104,11 +104,11 @@ defaulting to HIGH.
 
 ## Architecture
 
-- **Agents** (`src/threatlas/agents/`) — five async LangGraph nodes sharing a
+- **Agents** (`src/mirador/agents/`) — five async LangGraph nodes sharing a
   typed `AgentState`; state is never mutated, every node returns a new dict.
   The Critic→Researcher feedback loop is bounded by `max_iterations=3` with
   a force-approve guardrail.
-- **Memory** (`src/threatlas/memory/`) — three layers: Redis checkpointing
+- **Memory** (`src/mirador/memory/`) — three layers: Redis checkpointing
   (working), pgvector episodic store of past report summaries (the Planner
   retrieves similar architectures), and a read-only pgvector semantic library
   of ATLAS/OWASP patterns ingested by `scripts/ingest_patterns.py`.
@@ -147,7 +147,7 @@ Docker image, boots the four MCP servers inside it and checks `/health`.
 ## Project structure
 
 ```
-src/threatlas/
+src/mirador/
 ├── agents/          planner · researcher · analyst · critic · writer
 ├── graph/           LangGraph StateGraph, routing, SSE streaming
 ├── memory/          working (Redis) · episodic & semantic (pgvector)
@@ -170,9 +170,9 @@ Key choices are documented as ADRs in [`docs/adr/`](docs/adr/), notably:
 
 ## What's next
 
-Threatlas is the research stage of a three-project AI-security arc:
+Mirador is the research stage of a three-project AI-security arc:
 
-1. **Threatlas** *(this repo)* — threat intelligence: what can go wrong, with evidence.
+1. **Mirador** *(this repo)* — threat intelligence: what can go wrong, with evidence.
 2. **ThreatRAG** — knowledge graph linking surfaces, techniques and mitigations across reports.
 3. **RedTeamForge** — execution: turning surfaces into reproducible red-team scenarios.
 

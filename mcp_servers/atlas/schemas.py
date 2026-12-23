@@ -1,7 +1,7 @@
 """Pydantic schemas exposed by the MITRE ATLAS MCP server.
 
-Mirrors :class:`threatlas.schemas.models.ATLASTechnique` and ``MCPToolError`` so
-that the server stays a standalone package with no dependency on the Threatlas
+Mirrors :class:`mirador.schemas.models.ATLASTechnique` and ``MCPToolError`` so
+that the server stays a standalone package with no dependency on the Mirador
 application code.
 """
 

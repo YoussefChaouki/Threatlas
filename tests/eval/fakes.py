@@ -24,7 +24,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from threatlas.schemas.models import FocusArea
+from mirador.schemas.models import FocusArea
 
 # FocusArea → (OWASP code, canonical surface name) used by the mock Analyst.
 _FOCUS_TO_SURFACE: dict[FocusArea, tuple[str, str]] = {
@@ -140,7 +140,7 @@ class EvalMockLLM:
                 )
             )
         if "OWASP LLM Top 10 catalogue" in prompt:
-            from threatlas.agents.critic import OWASP_LLM_TOP10
+            from mirador.agents.critic import OWASP_LLM_TOP10
 
             return _FakeResp(json.dumps(list(OWASP_LLM_TOP10)))
         if "Planner agent" in prompt:

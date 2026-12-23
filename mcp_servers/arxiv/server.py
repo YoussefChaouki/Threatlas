@@ -22,7 +22,7 @@ from schemas import ArxivPaper, MCPToolError
 
 logger = structlog.get_logger(__name__)
 
-mcp = FastMCP(name="threatlas-mcp-arxiv")
+mcp = FastMCP(name="mirador-mcp-arxiv")
 
 _client: ArxivClient | None = None
 

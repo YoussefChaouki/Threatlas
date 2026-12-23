@@ -18,7 +18,7 @@ COPY src/ ./src/
 RUN uv sync --locked --no-dev --no-editable
 
 # Bundled MCP servers run as stdio subprocesses of the app process (see
-# threatlas.mcp.client._default_server_configs) — they need their own source
+# mirador.mcp.client._default_server_configs) — they need their own source
 # tree on disk. Not pip-installed: their sibling packages share flat
 # module names (server.py, client.py, schemas.py), which would collide in
 # a shared site-packages. Their extra runtime deps (numpy, pyyaml) are
@@ -31,4 +31,4 @@ RUN useradd --create-home --uid 10001 app
 USER app
 
 EXPOSE 8000
-CMD ["uvicorn", "threatlas.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "mirador.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

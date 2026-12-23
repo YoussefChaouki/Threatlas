@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from threatlas.exceptions import MemoryLayerError
-from threatlas.memory.embeddings import get_openai_embed_fn
+from mirador.exceptions import MemoryLayerError
+from mirador.memory.embeddings import get_openai_embed_fn
 
 
 def _client_returning(vector: list[float]) -> MagicMock:

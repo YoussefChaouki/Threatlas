@@ -1,4 +1,4 @@
-# threatlas-mcp-atlas
+# mirador-mcp-atlas
 
 MITRE ATLAS MCP server. Exposes 3 stdio tools backed by a bundled ATLAS release
 and an in-memory cosine-similarity index over OpenAI

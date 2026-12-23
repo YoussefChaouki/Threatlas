@@ -28,7 +28,7 @@ jobs:
           python-version: "3.11"
       - run: pip install "uv==0.11.32"
       - run: uv sync --locked --extra dev
-      - run: uv run mypy -p threatlas --strict
+      - run: uv run mypy -p mirador --strict
 
   test:
     runs-on: ubuntu-latest
@@ -36,11 +36,11 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_DB: threatlas
-          POSTGRES_USER: threatlas
-          POSTGRES_PASSWORD: threatlas
+          POSTGRES_DB: mirador
+          POSTGRES_USER: mirador
+          POSTGRES_PASSWORD: mirador
         options: >-
-          --health-cmd "pg_isready -U threatlas"
+          --health-cmd "pg_isready -U mirador"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -62,13 +62,13 @@ jobs:
           python-version: "3.11"
       - run: pip install "uv==0.11.32"
       - run: uv sync --locked --extra dev
-      - run: uv run pytest tests/ --cov=threatlas --cov-report=term --cov-fail-under=80
+      - run: uv run pytest tests/ --cov=mirador --cov-report=term --cov-fail-under=80
         env:
           OPENAI_API_KEY: sk-test-placeholder
           LANGFUSE_PUBLIC_KEY: pk-test-placeholder
           LANGFUSE_SECRET_KEY: sk-test-placeholder
           REDIS_URL: redis://localhost:6379
-          POSTGRES_DSN: postgresql+asyncpg://threatlas:threatlas@localhost:5432/threatlas
+          POSTGRES_DSN: postgresql+asyncpg://mirador:mirador@localhost:5432/mirador
 
   mcp-servers:
     runs-on: ubuntu-latest
