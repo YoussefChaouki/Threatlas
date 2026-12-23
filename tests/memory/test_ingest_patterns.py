@@ -13,7 +13,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 from typing import Any
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -22,7 +22,6 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(_REPO_ROOT))
 
 from scripts.ingest_patterns import (  # noqa: E402 — sys.path tweak above
-    OWASP_LLM_TOP10_2023,
     _PatternToIngest,
     _vector_literal,
     atlas_patterns,
@@ -40,57 +39,23 @@ def test_owasp_patterns_emits_ten_entries_with_full_text() -> None:
     # title — the spec is explicit about including the detailed text.
     for pattern in patterns:
         assert pattern.source_type == "owasp_llm"
-        assert pattern.metadata == {"version": "2023"}
+        assert pattern.metadata == {"version": "2026"}
         assert len(pattern.pattern_text) > 100, pattern.pattern_id
 
 
-def test_owasp_corpus_is_self_consistent() -> None:
-    """The hardcoded corpus and the ``owasp_patterns()`` view agree."""
-    assert len(OWASP_LLM_TOP10_2023) == 10
-    for entry in OWASP_LLM_TOP10_2023:
-        assert set(entry) == {"pattern_id", "name", "pattern_text"}
+def test_atlas_patterns_fails_loudly_when_file_missing(tmp_path: Path) -> None:
+    with pytest.raises(Exception, match="ATLAS data not found"):
+        atlas_patterns(tmp_path / "missing.yaml")
 
 
-def test_atlas_patterns_returns_empty_when_bundle_missing(tmp_path: Path) -> None:
-    missing = tmp_path / "nope" / "ATLAS.json"
-    result = atlas_patterns(stix_path=missing)
-    assert result == []
-
-
-def test_atlas_patterns_maps_technique_to_pattern(tmp_path: Path) -> None:
-    # SimpleNamespace beats MagicMock here — ``name=`` on MagicMock sets
-    # the mock's own ``name`` attribute (used in repr), not the value
-    # readers see when they access ``.name``.
-    from types import SimpleNamespace
-
-    fake_tech = SimpleNamespace(
-        technique_id="AML.T0001",
-        name="Search Open Datasets",
-        description="Adversaries may search publicly available datasets ...",
-        tactic="reconnaissance",
-        url="https://atlas.mitre.org/techniques/AML.T0001",
-        mitigations=["AML.M0001"],
-    )
-    bundle = tmp_path / "ATLAS.json"
-    bundle.write_text("{}", encoding="utf-8")
-
-    with patch(
-        "scripts.ingest_patterns._load_atlas_techniques",
-        return_value=[fake_tech],
-    ):
-        patterns = atlas_patterns(stix_path=bundle)
-
-    assert len(patterns) == 1
-    pat = patterns[0]
-    assert pat.source_type == "atlas"
-    assert pat.pattern_id == "AML.T0001"
-    assert pat.name == "Search Open Datasets"
-    assert pat.pattern_text.startswith("Search Open Datasets. ")
-    assert pat.metadata == {
-        "tactic": "reconnaissance",
-        "url": "https://atlas.mitre.org/techniques/AML.T0001",
-        "mitigations": ["AML.M0001"],
-    }
+def test_atlas_patterns_uses_bundled_release() -> None:
+    by_id = {p.pattern_id: p for p in atlas_patterns()}
+    assert len(by_id) > 200
+    pattern = by_id["AML.T0051.000"]
+    assert pattern.source_type == "atlas"
+    assert pattern.name == "LLM Prompt Injection: Direct"
+    assert pattern.pattern_text.startswith("LLM Prompt Injection: Direct. ")
+    assert pattern.metadata["url"] == "https://atlas.mitre.org/techniques/AML.T0051.000"
 
 
 def test_vector_literal_format() -> None:
@@ -128,7 +93,7 @@ async def test_upsert_patterns_counts_inserts_and_refreshes() -> None:
         _PatternToIngest(
             source_type="owasp_llm",
             pattern_id="LLM02",
-            name="Insecure Output Handling",
+            name="Sensitive Information Disclosure",
             pattern_text="text",
             metadata={},
         ),

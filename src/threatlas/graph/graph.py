@@ -17,6 +17,7 @@ from threatlas.graph.edges import route_after_critic
 from threatlas.graph.state import AgentState
 from threatlas.memory.embeddings import get_openai_embed_fn
 from threatlas.memory.episodic import EpisodicMemory
+from threatlas.memory.semantic import SemanticMemory
 from threatlas.schemas.models import ThreatReport
 
 logger = structlog.get_logger(__name__)
@@ -33,9 +34,9 @@ def build_graph(
             Justified Any: CompiledStateGraph has no stable public import across
             LangGraph minor versions.
         pg_pool: Optional asyncpg pool. When provided, Planner (episodic
-            lookup) and Writer (summary persistence) are wired up against
-            it; otherwise both fall back to in-memory no-op behaviour and
-            no ``ThreatReportSummary`` is written.
+            lookup), Analyst (threat pattern lookup) and Writer (summary
+            persistence) are wired up against it; otherwise they fall back
+            to no-op behaviour and no ``ThreatReportSummary`` is written.
 
     Returns:
         Compiled StateGraph ready for ainvoke.
@@ -43,11 +44,12 @@ def build_graph(
     from langgraph.graph import END, StateGraph
 
     episodic = EpisodicMemory(pool=pg_pool) if pg_pool is not None else None
+    semantic = SemanticMemory(pool=pg_pool) if pg_pool is not None else None
     embed_fn = get_openai_embed_fn() if pg_pool is not None else None
 
     planner = PlannerAgent(episodic_memory=episodic, embed_fn=embed_fn)
     researcher = ResearcherAgent()
-    analyst = AnalystAgent()
+    analyst = AnalystAgent(semantic_memory=semantic, embed_fn=embed_fn)
     critic = CriticAgent()
     writer = WriterAgent(episodic_memory=episodic, embed_fn=embed_fn)
 

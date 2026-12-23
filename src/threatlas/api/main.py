@@ -33,6 +33,7 @@ from threatlas.exceptions import AgentError
 from threatlas.graph.graph import run_pipeline
 from threatlas.graph.streaming import stream_pipeline_events
 from threatlas.memory.episodic import EpisodicMemory
+from threatlas.memory.postgres import to_asyncpg_dsn
 from threatlas.memory.report_cache import get_report_cache
 from threatlas.memory.working import check_redis_health
 from threatlas.schemas.models import (
@@ -78,7 +79,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             import asyncpg
 
             pg_pool = await asyncpg.create_pool(
-                dsn=_to_asyncpg_dsn(settings.postgres_dsn),
+                dsn=to_asyncpg_dsn(settings.postgres_dsn),
                 min_size=1,
                 max_size=5,
             )
@@ -311,17 +312,6 @@ def _format_sse(event: AgentEvent) -> bytes:
     """Encode an :class:`AgentEvent` as an SSE ``data:`` frame."""
     payload = event.model_dump(mode="json")
     return f"data: {json.dumps(payload)}\n\n".encode()
-
-
-def _to_asyncpg_dsn(dsn: str) -> str:
-    """Strip SQLAlchemy-style driver suffix that asyncpg doesn't accept.
-
-    Settings stores ``postgresql+asyncpg://…`` to document the intended
-    driver, but :func:`asyncpg.create_pool` only understands ``postgresql://``
-    or ``postgres://``. Normalising here keeps the canonical form in
-    ``.env`` while still booting the pool.
-    """
-    return dsn.replace("postgresql+asyncpg://", "postgresql://", 1)
 
 
 # Module-level app instance for ``uvicorn threatlas.api.main:app``.
