@@ -7,8 +7,8 @@ script behind the README metrics — run it with a live model:
     python -m scripts.compare_baseline            # real LLM (default)
     python -m scripts.compare_baseline --mock     # offline, no API key
 
-Real mode needs ``OPENAI_API_KEY`` and Postgres + Redis up
-(``make docker-up``). Mock mode uses the deterministic eval fakes and is
+Real mode needs ``OPENAI_API_KEY`` and Postgres up with the pattern library
+ingested (``scripts/ingest_patterns.py``). Mock mode uses the deterministic eval fakes and is
 what CI exercises via ``tests/eval/test_harness.py``.
 """
 
@@ -18,25 +18,34 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
+from mirador.settings import get_settings
 from tests.eval.architectures import ARCHITECTURES, Architecture
 from tests.eval.harness import (
     CoverageResult,
     _run_mirador,
     _score_mirador,
+    pattern_library_pool,
     run_single_prompt_baseline,
 )
 
 EVAL_RESULTS_PATH = Path(__file__).resolve().parent.parent / "docs" / "EVAL_RESULTS.md"
 
 
-async def _mirador_result(arch: Architecture, *, use_real_llm: bool) -> CoverageResult:
+async def _mirador_result(
+    arch: Architecture,
+    *,
+    use_real_llm: bool,
+    pg_pool: Any,  # noqa: ANN401 — asyncpg ships no type stubs.
+) -> CoverageResult:
     import time
 
     start = time.perf_counter()
-    report = await _run_mirador(arch, use_real_llm=use_real_llm)
+    report = await _run_mirador(arch, use_real_llm=use_real_llm, pg_pool=pg_pool)
     latency = time.perf_counter() - start
     return _score_mirador(arch, report, latency)
 
@@ -79,7 +88,11 @@ def _render_markdown(
     base_owasp = sum(r[1].owasp_coverage for r in rows) / n
     mirador_surface = sum(r[0].surface_coverage for r in rows) / n
     base_surface = sum(r[1].surface_coverage for r in rows) / n
-    mode = "live LLM" if used_real_llm else "offline mock (deterministic)"
+    mode = (
+        f"live LLM ({get_settings().llm_model})"
+        if used_real_llm
+        else "offline mock (deterministic)"
+    )
     return (
         "# Mirador Evaluation Results\n\n"
         f"_Generated {datetime.now(UTC).isoformat(timespec='seconds')} "
@@ -98,30 +111,33 @@ def _render_markdown(
     )
 
 
-def _write_markdown(markdown: str) -> None:
+def _write_markdown(path: Path, markdown: str) -> None:
     """Sync helper: keeps file IO out of the async ``main`` scope (ASYNC240)."""
-    EVAL_RESULTS_PATH.write_text(markdown, encoding="utf-8")
+    path.write_text(markdown, encoding="utf-8")
 
 
-async def main(*, use_mock: bool) -> None:
+async def main(*, use_mock: bool, output: Path = EVAL_RESULTS_PATH) -> None:
     use_real_llm = not use_mock
     rows: list[tuple[CoverageResult, CoverageResult]] = []
-    for arch in ARCHITECTURES:
-        print(f">>> {arch.id}: {arch.description[:70]}…")
-        mirador = await _mirador_result(arch, use_real_llm=use_real_llm)
-        base = await _baseline_result(arch, use_mock=use_mock)
-        rows.append((mirador, base))
-        print(
-            f"    Mirador  owasp={_pct(mirador.owasp_coverage)} "
-            f"surface={_pct(mirador.surface_coverage)} "
-            f"(surfaces={mirador.surface_count}, iters={mirador.iteration_count})"
-        )
-        print(f"    base   owasp={_pct(base.owasp_coverage)} surface={_pct(base.surface_coverage)}")
+    async with nullcontext() if use_mock else pattern_library_pool() as pool:
+        for arch in ARCHITECTURES:
+            print(f">>> {arch.id}: {arch.description[:70]}…")
+            mirador = await _mirador_result(arch, use_real_llm=use_real_llm, pg_pool=pool)
+            base = await _baseline_result(arch, use_mock=use_mock)
+            rows.append((mirador, base))
+            print(
+                f"    Mirador  owasp={_pct(mirador.owasp_coverage)} "
+                f"surface={_pct(mirador.surface_coverage)} "
+                f"(surfaces={mirador.surface_count}, iters={mirador.iteration_count})"
+            )
+            print(
+                f"    base   owasp={_pct(base.owasp_coverage)} surface={_pct(base.surface_coverage)}"
+            )
 
     print("\n" + _render_table(rows))
     markdown = _render_markdown(rows, used_real_llm=use_real_llm)
-    _write_markdown(markdown)
-    print(f"\nWrote {EVAL_RESULTS_PATH}")
+    _write_markdown(output, markdown)
+    print(f"\nWrote {output}")
 
 
 if __name__ == "__main__":
@@ -131,5 +147,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Use deterministic offline fakes instead of a live LLM.",
     )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=EVAL_RESULTS_PATH,
+        help="Where to write the results (default: docs/EVAL_RESULTS.md).",
+    )
     args = parser.parse_args()
-    asyncio.run(main(use_mock=args.mock))
+    asyncio.run(main(use_mock=args.mock, output=args.output))
