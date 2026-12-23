@@ -38,7 +38,7 @@ const COLS: Col[] = [
     links: [
       {
         label: "GitHub ↗",
-        href: "https://github.com/YoussefChaouki/Threatlas",
+        href: "https://github.com/YoussefChaouki/mirador-ai",
         external: true,
       },
     ],

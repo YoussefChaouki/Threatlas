@@ -1,6 +1,6 @@
 # Mirador — Multi-agent AI Vulnerability Intelligence
 
-[![CI](https://github.com/YoussefChaouki/Threatlas/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefChaouki/Threatlas/actions/workflows/ci.yml)
+[![CI](https://github.com/YoussefChaouki/mirador-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/YoussefChaouki/mirador-ai/actions/workflows/ci.yml)
 ![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![LangGraph](https://img.shields.io/badge/orchestration-LangGraph-1c3c3c)
@@ -127,7 +127,7 @@ defaulting to HIGH.
 ## Quick start
 
 ```bash
-git clone https://github.com/YoussefChaouki/Threatlas.git && cd Threatlas
+git clone https://github.com/YoussefChaouki/mirador-ai.git && cd mirador-ai
 cp .env.example .env          # set OPENAI_API_KEY (Langfuse keys optional)
 docker compose --profile setup run --rm init   # one-off: embed the ATLAS/OWASP pattern library
 docker compose up -d          # postgres (pgvector) + redis + api on :8000

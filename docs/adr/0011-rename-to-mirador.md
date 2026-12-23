@@ -21,9 +21,8 @@ Le projet s'appelle **Mirador** à l'écrit. Son nom technique public est `mirad
 - Postgres : utilisateur, mot de passe et base `mirador` ;
 - frontend : `mirador-frontend`, `MiradorGlyph`, `NEXT_PUBLIC_MIRADOR_API_URL`.
 
-Le dépôt GitHub garde son nom pour l'instant, et les liens du code continuent de le viser. Son
-renommage est une étape séparée : GitHub redirigera alors l'ancienne URL, tant qu'aucun autre
-dépôt du compte ne reprend ce nom.
+Le dépôt GitHub est renommé `YoussefChaouki/mirador-ai`. GitHub redirige l'ancienne URL
+`YoussefChaouki/Threatlas`, tant qu'aucun autre dépôt du compte ne reprend ce nom.
 
 ## Conséquences
 
