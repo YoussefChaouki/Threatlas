@@ -179,6 +179,23 @@ def _default_server_configs() -> dict[str, StdioServerParameters]:
             command=sys.executable,
             args=[str(servers_dir / name / "server.py")],
             cwd=str(servers_dir / name),
+            env=_server_env(name),
         )
         for name in ("arxiv", "nvd", "atlas")
     }
+
+
+def _server_env(server_name: str) -> dict[str, str]:
+    """Extra environment for one MCP server subprocess.
+
+    The MCP SDK only forwards a short safe-list (PATH, HOME, …) to stdio
+    children, so credentials must be handed over explicitly. Each server
+    gets the keys it needs and nothing else.
+    """
+    settings = get_settings()
+    env: dict[str, str] = {}
+    if server_name == "atlas":
+        env["OPENAI_API_KEY"] = settings.openai_api_key.get_secret_value()
+    if server_name == "nvd" and settings.nvd_api_key is not None:
+        env["NVD_API_KEY"] = settings.nvd_api_key.get_secret_value()
+    return env

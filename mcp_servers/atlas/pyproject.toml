@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "MITRE ATLAS MCP server with in-memory vector search for the Threatlas pipeline"
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=0.9",
+    "mcp>=1.10,<2",
     "pydantic>=2.5",
     "structlog>=24.1",
     "numpy>=1.26",
