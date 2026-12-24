@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
@@ -58,6 +59,17 @@ async def _baseline_result(arch: Architecture, *, use_mock: bool) -> CoverageRes
     return await run_single_prompt_baseline(arch)
 
 
+def _average(results: list[CoverageResult]) -> CoverageResult:
+    """Collapse repeated runs of one architecture into their mean coverage."""
+    n = len(results)
+    return results[0].model_copy(
+        update={
+            "owasp_coverage": sum(r.owasp_coverage for r in results) / n,
+            "surface_coverage": sum(r.surface_coverage for r in results) / n,
+        }
+    )
+
+
 def _pct(value: float) -> str:
     return f"{value * 100:5.1f}%"
 
@@ -81,7 +93,7 @@ def _render_table(rows: list[tuple[CoverageResult, CoverageResult]]) -> str:
 
 
 def _render_markdown(
-    rows: list[tuple[CoverageResult, CoverageResult]], *, used_real_llm: bool
+    rows: list[tuple[CoverageResult, CoverageResult]], *, used_real_llm: bool, runs: int = 1
 ) -> str:
     n = len(rows) or 1
     mirador_owasp = sum(r[0].owasp_coverage for r in rows) / n
@@ -96,7 +108,7 @@ def _render_markdown(
     return (
         "# Mirador Evaluation Results\n\n"
         f"_Generated {datetime.now(UTC).isoformat(timespec='seconds')} "
-        f"— mode: {mode}._\n\n"
+        f"— mode: {mode}, mean of {runs} run(s)._\n\n"
         "Multi-agent Mirador vs. a single-prompt baseline across "
         f"{len(rows)} benchmark architectures. Coverage = fraction of the "
         "expected OWASP LLM Top 10 categories / threat surfaces found.\n\n"
@@ -111,33 +123,40 @@ def _render_markdown(
     )
 
 
-def _write_markdown(path: Path, markdown: str) -> None:
+def _write_text(path: Path, text: str) -> None:
     """Sync helper: keeps file IO out of the async ``main`` scope (ASYNC240)."""
-    path.write_text(markdown, encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
 
 
-async def main(*, use_mock: bool, output: Path = EVAL_RESULTS_PATH) -> None:
+async def main(*, use_mock: bool, output: Path = EVAL_RESULTS_PATH, runs: int = 1) -> None:
     use_real_llm = not use_mock
     rows: list[tuple[CoverageResult, CoverageResult]] = []
+    details: list[dict[str, Any]] = []
     async with nullcontext() if use_mock else pattern_library_pool() as pool:
         for arch in ARCHITECTURES:
             print(f">>> {arch.id}: {arch.description[:70]}…")
-            mirador = await _mirador_result(arch, use_real_llm=use_real_llm, pg_pool=pool)
-            base = await _baseline_result(arch, use_mock=use_mock)
-            rows.append((mirador, base))
-            print(
-                f"    Mirador  owasp={_pct(mirador.owasp_coverage)} "
-                f"surface={_pct(mirador.surface_coverage)} "
-                f"(surfaces={mirador.surface_count}, iters={mirador.iteration_count})"
-            )
-            print(
-                f"    base   owasp={_pct(base.owasp_coverage)} surface={_pct(base.surface_coverage)}"
-            )
+            pairs: list[tuple[CoverageResult, CoverageResult]] = []
+            for run in range(1, runs + 1):
+                mirador = await _mirador_result(arch, use_real_llm=use_real_llm, pg_pool=pool)
+                base = await _baseline_result(arch, use_mock=use_mock)
+                pairs.append((mirador, base))
+                details += [{"run": run, **r.model_dump(mode="json")} for r in (mirador, base)]
+                print(
+                    f"    run {run}  Mirador owasp={_pct(mirador.owasp_coverage)} "
+                    f"surface={_pct(mirador.surface_coverage)} "
+                    f"(surfaces={mirador.surface_count}, iters={mirador.iteration_count})  "
+                    f"baseline owasp={_pct(base.owasp_coverage)} "
+                    f"surface={_pct(base.surface_coverage)}"
+                )
+            rows.append((_average([m for m, _ in pairs]), _average([b for _, b in pairs])))
 
     print("\n" + _render_table(rows))
-    markdown = _render_markdown(rows, used_real_llm=use_real_llm)
-    _write_markdown(output, markdown)
-    print(f"\nWrote {output}")
+    markdown = _render_markdown(rows, used_real_llm=use_real_llm, runs=runs)
+    _write_text(output, markdown)
+    # Names and codes behind every score, so a run can be checked by hand.
+    details_path = output.with_suffix(".json")
+    _write_text(details_path, json.dumps(details, indent=2))
+    print(f"\nWrote {output} and {details_path}")
 
 
 if __name__ == "__main__":
@@ -153,5 +172,13 @@ if __name__ == "__main__":
         default=EVAL_RESULTS_PATH,
         help="Where to write the results (default: docs/EVAL_RESULTS.md).",
     )
+    parser.add_argument(
+        "--runs",
+        type=int,
+        default=1,
+        help="Repeat every architecture this many times and report the mean.",
+    )
     args = parser.parse_args()
-    asyncio.run(main(use_mock=args.mock, output=args.output))
+    if args.runs < 1:
+        parser.error("--runs must be at least 1")
+    asyncio.run(main(use_mock=args.mock, output=args.output, runs=args.runs))
