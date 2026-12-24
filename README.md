@@ -71,30 +71,26 @@ flowchart LR
 into the Researcher's automatic fan-out — call it directly via its MCP tools
 for now. MITRE ATLAS runs on the bundled 2026.11 release (Apache 2.0).
 
-## Evaluation — Mirador vs a single prompt
+## Evaluation — what is and isn't proven
 
-Measured by `scripts/compare_baseline.py` against live GPT-4o on the 5-target
-benchmark in `tests/eval/architectures.py` (same extractors and metrics for
-both strategies — full table in [docs/EVAL_RESULTS.md](docs/EVAL_RESULTS.md)):
+Measured on 2026-12-24 with live `gpt-6-luna`: 5 target architectures, 3 runs
+each, against a single prompt that receives the same OWASP 2026 list
+([full results and method](docs/EVAL_RESULTS.md)).
 
-> These numbers date from June 2026: they use the previous OWASP list, and the
-> Analyst did not yet read the ATLAS/OWASP pattern library. They have to be
-> measured again with the current pipeline.
-
-| Metric | Mirador | Single-prompt baseline |
-|--------|-------|------------------------|
-| Expected threat-surface coverage (mean) | **80.0%** | 26.7% |
-| OWASP LLM Top 10 category coverage (mean) | 80.0% | 93.3%* |
+| | Mirador | Single prompt |
+|--|--|--|
+| Expected OWASP categories found | 73% | 96% |
+| Expected threats found, automatic name matching | 69% | 56% |
+| Expected threats found, checked by hand | 84% | 76–96% |
 | Evidence citations (CVE / arXiv / ATLAS ids) | every surface | none |
-| P50 ThreatReport generation time | ~75 s (1-2 passes) | ~3 s |
-| Test coverage (CI, mocked LLM) | 92% | — |
+| Time per analysis | about 4 min | about 2 s |
 
-\* Naming OWASP codes is free — the baseline is literally asked to list
-them. Producing the named, evidence-backed threat surfaces behind those
-codes is the actual deliverable, and that is where the multi-agent
-pipeline wins by **+53 points**. The feedback loop demonstrably works:
-on 3 of the 5 targets the Critic's deterministic coverage score climbed
-between passes (0.40→0.80, 0.50→0.83, 0.20→0.60) before approving.
+**On this benchmark, Mirador does not find more threats than a single good
+prompt.** The benchmark only asks for three well-known threats per target, and
+it does not penalise a prompt that lists all ten categories. What Mirador adds
+is what the benchmark does not score: each surface comes with sourced evidence,
+a severity justified against the target's trust boundaries, and mitigations.
+Whether that evidence is relevant enough to be useful still has to be measured.
 
 Severity calibration is validated in both directions on real runs: a public
 no-auth RAG service yields critical/high surfaces, while a locked-down
