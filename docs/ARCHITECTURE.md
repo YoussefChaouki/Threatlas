@@ -125,8 +125,8 @@ pour chaque ResearchTask:
 Sur les itérations suivantes (re_research), interroge uniquement les sources pertinentes aux `re_research_tasks` du Critic.
 
 **Rate limiting :**
-- arXiv : 3 req/s, délai 0.33s entre calls
-- NVD : 5 req/s sans clé, 50 req/s avec `NVD_API_KEY`
+- arXiv : 1 requête toutes les 3 s
+- NVD : 5 requêtes par 30 s sans clé, 50 par 30 s avec `NVD_API_KEY`
 - ATLAS : pas de rate limit (local)
 
 ---
@@ -205,7 +205,7 @@ async def main():
 | `get_paper_abstract` | `arxiv_id: str` | arxiv.org API |
 | `get_full_text` | `arxiv_id: str` | arXiv S2ORC ou abstract fallback |
 
-Rate limit : 3 req/s. Retry avec exponential backoff sur 429.
+Rate limit : 1 requête toutes les 3 s. Retry avec exponential backoff sur 429.
 
 ### NVD MCP (`mcp_servers/nvd/server.py`)
 | Tool | Params | Source |
