@@ -29,3 +29,13 @@ def test_temperature_is_dropped_when_reasoning_is_on(
         k: payload[k] for k in ("temperature", "reasoning_effort") if payload.get(k) is not None
     }
     assert sent == expected
+
+
+def test_gpt_4_models_never_receive_a_reasoning_effort(monkeypatch: pytest.MonkeyPatch) -> None:
+    settings = Settings(openai_api_key="sk", llm_model="gpt-4o")  # type: ignore[arg-type]
+    monkeypatch.setattr(base, "get_settings", lambda: settings)
+
+    payload = base.AgentBase._get_llm()._get_request_payload("hi")
+
+    assert payload["temperature"] == 0.0
+    assert payload.get("reasoning_effort") is None

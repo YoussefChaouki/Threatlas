@@ -32,7 +32,9 @@ class AgentBase(ABC):
         from langchain_openai import ChatOpenAI  # lazy: keeps module types clean
 
         settings = get_settings()
-        effort = settings.llm_reasoning_effort or None
+        # gpt-4 models reject the parameter, and an older .env still names one.
+        takes_effort = not settings.llm_model.startswith("gpt-4")
+        effort = (settings.llm_reasoning_effort or None) if takes_effort else None
         return ChatOpenAI(
             model=settings.llm_model,
             temperature=settings.llm_temperature if effort in (None, "none") else None,

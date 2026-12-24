@@ -37,7 +37,8 @@ def test_settings_constructs_with_required_fields(monkeypatch: Any) -> None:
     assert s.anthropic_api_key is None
     assert s.langfuse_public_key is None
     assert s.langfuse_secret_key is None
-    assert s.llm_model == "gpt-4o"
+    assert s.llm_model == "gpt-6-luna"
+    assert s.llm_reasoning_effort == "none"
     assert s.embedding_model == "text-embedding-3-small"
     assert s.max_iterations == 3
     assert s.langfuse_host == "https://cloud.langfuse.com"
