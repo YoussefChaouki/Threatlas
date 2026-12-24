@@ -214,7 +214,7 @@ Rate limit : 3 req/s. Retry avec exponential backoff sur 429.
 | `get_cve_detail` | `cve_id: str` | nvd.nist.gov REST API v2 |
 | `search_by_product` | `cpe_name: str` | nvd.nist.gov REST API v2 |
 
-Rate limit : 5/s sans clé, 50/s avec `NVD_API_KEY`. Toujours utiliser `Retry-After` header.
+Rate limit : 5 requêtes par 30 s sans clé, 50 par 30 s avec `NVD_API_KEY`. Toujours utiliser `Retry-After` header.
 
 ### MITRE ATLAS MCP (`mcp_servers/atlas/server.py`)
 | Tool | Params | Source |

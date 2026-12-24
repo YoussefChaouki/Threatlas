@@ -17,10 +17,13 @@ import httpx
 import pytest
 import respx
 from client import (
+    MAX_CALLS_NO_KEY,
+    MAX_CALLS_WITH_KEY,
     NVD_BASE_URL,
-    RATE_LIMIT_NO_KEY,
-    RATE_LIMIT_WITH_KEY,
+    RATE_WINDOW_SECONDS,
+    NVDAPIError,
     NVDClient,
+    _RateLimiter,
 )
 from schemas import CVEEntry, MCPToolError
 from server import (
@@ -271,21 +274,21 @@ async def test_400_non_retryable() -> None:
     assert err.retryable is False
 
 
-async def test_no_api_key_uses_5_req_per_sec() -> None:
+async def test_no_api_key_uses_5_req_per_30_sec() -> None:
     client = NVDClient()
     try:
-        assert client.rate_limit_per_second == RATE_LIMIT_NO_KEY
+        assert client.rate_limit_per_second == MAX_CALLS_NO_KEY / RATE_WINDOW_SECONDS
     finally:
         await client.aclose()
 
 
-async def test_with_api_key_uses_50_req_per_sec(
+async def test_with_api_key_uses_50_req_per_30_sec(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("NVD_API_KEY", "fake-key")
     client = NVDClient()
     try:
-        assert client.rate_limit_per_second == RATE_LIMIT_WITH_KEY
+        assert client.rate_limit_per_second == MAX_CALLS_WITH_KEY / RATE_WINDOW_SECONDS
     finally:
         await client.aclose()
 
@@ -327,3 +330,27 @@ async def test_rate_limiter_paces_calls() -> None:
     finally:
         await client.aclose()
         set_client(None)
+
+
+async def test_rate_limiter_allows_a_burst_then_waits_for_the_window() -> None:
+    limiter = _RateLimiter(max_calls=3, period=0.2)
+    start = time.monotonic()
+    for _ in range(3):
+        await limiter.acquire()
+    assert time.monotonic() - start < 0.1
+    await limiter.acquire()
+    assert time.monotonic() - start >= 0.19
+
+
+async def test_429_without_retry_after_waits_before_retrying(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("client.RATE_LIMIT_BACKOFF_SECONDS", 0.1)
+    client = NVDClient(api_key=None, rate_limit_per_second=1000.0, max_retries=1)
+    with respx.mock as router:
+        router.get(NVD_BASE_URL).mock(return_value=httpx.Response(429, json={}))
+        start = time.monotonic()
+        with pytest.raises(NVDAPIError):
+            await client.search_keyword("x")
+    assert time.monotonic() - start >= 0.09
+    await client.aclose()
