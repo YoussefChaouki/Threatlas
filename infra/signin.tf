@@ -70,6 +70,28 @@ resource "azurerm_role_assignment" "web_secret" {
   principal_type       = "ServicePrincipal"
 }
 
+# Lets whoever applies this configuration store the OpenAI key by hand, so that
+# it never goes through Terraform or its state.
+resource "azurerm_role_assignment" "vault_owner" {
+  scope                = azurerm_key_vault.main.id
+  role_definition_name = "Key Vault Secrets Officer"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+locals {
+  openai_key_url = "${azurerm_key_vault.main.vault_uri}secrets/openai-api-key"
+}
+
+# Limited to this secret: the backend cannot read the sign-in one.
+resource "azurerm_role_assignment" "openai_key" {
+  for_each = var.openai_direct ? toset(["app", "setup"]) : toset([])
+
+  scope                = "${azurerm_key_vault.main.id}/secrets/openai-api-key"
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.main[each.key].principal_id
+  principal_type       = "ServicePrincipal"
+}
+
 resource "azapi_resource" "web_auth" {
   type      = "Microsoft.App/containerApps/authConfigs@2025-07-01"
   name      = "current"

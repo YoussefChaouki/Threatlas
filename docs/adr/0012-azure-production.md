@@ -14,6 +14,7 @@ Mirador ne tournait qu'en local, avec une clé OpenAI et un mot de passe de base
 | Exécution | Container Apps, zéro instance au repos | Pas de cluster à gérer, presque rien à payer sans trafic |
 | Infrastructure | Terraform, un seul répertoire `infra/` | Relisible en pull request, destructible et recréable |
 | Modèles | Microsoft Foundry, API v1 compatible OpenAI | Le code reste le même en local et sur Azure |
+| Modèle | `gpt-oss-120b`, vendu par Azure en paiement à l'usage | Le seul modèle généraliste récent avec un quota confortable sur l'abonnement étudiant |
 | Secrets | Identités managées, une par rôle | Ni clé de modèle ni mot de passe de base n'existe |
 | Connexion | Microsoft Entra ID devant l'interface, liste de personnes | L'API est privée et n'a pas d'authentification à écrire |
 | Déploiement | GitHub Actions par OIDC, approbation manuelle | Aucun secret Azure sur GitHub |
@@ -30,12 +31,21 @@ vide le désactive.
 - **Un secret subsiste**, celui de la connexion Microsoft. Il est dans Key Vault, mais aussi dans
   l'état Terraform, dont le stockage est privé et sans clé d'accès.
 - **Région imposée : West US 3.** L'abonnement étudiant n'autorise que cinq régions (Spain
-  Central, Germany West Central, Denmark East, Belgium Central, West US 3), et c'est la seule
-  des cinq qui propose `gpt-6-luna`. Elle n'offre, selon la documentation, que les petites tailles
+  Central, Germany West Central, Denmark East, Belgium Central, West US 3), et
+  c'est là que le quota de modèles a été vérifié. Elle n'offre, selon la documentation, que les petites tailles
   de base v2 : la plus petite a 1 Gio de mémoire, ce qui suffit pour 245 motifs.
-- **Données hors d'Europe.** Les régions qui proposent `gpt-6-luna` sont en Amérique, et le type
-  « Global Standard » peut traiter une requête dans une autre région.
+- **Données hors d'Europe.** La région est aux États-Unis, et le type « Global Standard » peut
+  traiter une requête dans une autre région.
+- **Qualité non mesurée sur ce modèle.** L'évaluation publiée porte sur `gpt-6-luna`, refusé sur
+  l'abonnement étudiant (« not supported in your subscription »). Elle ne vaut pas pour
+  `gpt-oss-120b` : il faut la refaire avant d'annoncer un résultat en production.
 - **Pas d'analyse de vulnérabilités des images** pour l'instant ; les dépendances sont auditées en CI.
+
+## Solution de secours
+
+Si le modèle d'Azure ne convient pas, `openai_direct = true` fait appeler OpenAI directement, avec
+`gpt-6-luna` par défaut. La clé est déposée à la main dans Key Vault, sans passer par Terraform.
+Les embeddings utilisent le même modèle des deux côtés, donc la base reste valable.
 
 ## Limites jusqu'à l'étape 3
 

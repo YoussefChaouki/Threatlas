@@ -4,5 +4,5 @@ budget_emails   = ["you@example.com"]
 image_tag       = "full commit SHA of a published image"
 
 # location     = "westus3"
-# chat_model   = { name = "gpt-6-luna", version = "2026-09-22", capacity = 50 }
+# chat_model   = { name = "gpt-oss-120b", format = "OpenAI-OSS", version = "4", capacity = 250 }
 # database_sku = "B_Standard_B2ats_v2"

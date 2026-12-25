@@ -60,7 +60,36 @@ run "model_and_region_are_parameters" {
   }
 
   assert {
-    condition     = azurerm_resource_group.main.location == "westus3" && azurerm_cognitive_deployment.chat.model[0].name == "gpt-5.1"
+    condition     = azurerm_resource_group.main.location == "westus3" && azurerm_cognitive_deployment.chat[0].model[0].name == "gpt-5.1"
     error_message = "The region and the model must follow the variables."
+  }
+}
+
+run "openai_direct_reads_its_key_from_the_vault" {
+  command = plan
+
+  variables {
+    openai_direct = true
+  }
+
+  assert {
+    condition     = length(azurerm_cognitive_deployment.chat) == 0 && length(azurerm_cognitive_deployment.embedding) == 0
+    error_message = "The fallback must not depend on Azure models."
+  }
+
+  assert {
+    condition = alltrue([
+      for env in azurerm_container_app.api.template[0].container[0].env :
+      env.secret_name == "openai-api-key" if env.name == "OPENAI_API_KEY"
+      ]) && alltrue([
+      for c in [azurerm_container_app.api.template[0].container[0], azurerm_container_app_job.setup.template[0].container[0]] :
+      contains([for env in c.env : env.name], "OPENAI_API_KEY")
+    ])
+    error_message = "The OpenAI key must come from Key Vault."
+  }
+
+  assert {
+    condition     = !contains([for env in azurerm_container_app.api.template[0].container[0].env : env.name], "OPENAI_BASE_URL")
+    error_message = "The fallback must call OpenAI, not Azure."
   }
 }

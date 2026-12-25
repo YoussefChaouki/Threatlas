@@ -3,6 +3,11 @@ output "web_url" {
   value       = local.web_url
 }
 
+output "key_vault_name" {
+  description = "Vault that receives the OpenAI key when openai_direct is used."
+  value       = azurerm_key_vault.main.name
+}
+
 output "github_variables" {
   description = "Variables to set on GitHub. None is a secret."
   value = {

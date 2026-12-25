@@ -3,13 +3,20 @@ locals {
   web_image = "${var.image_repository}-web:${var.image_tag}"
 
   # Settings shared by the API and the setup job, which run the same image.
-  backend_env = {
-    LLM_MODEL            = azurerm_cognitive_deployment.chat.name
-    LLM_REASONING_EFFORT = var.chat_reasoning_effort
-    EMBEDDING_MODEL      = azurerm_cognitive_deployment.embedding.name
-    OPENAI_BASE_URL      = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com/openai/v1/"
-    REDIS_URL            = ""
-  }
+  backend_env = merge(
+    {
+      EMBEDDING_MODEL = var.embedding_model.name
+      REDIS_URL       = ""
+    },
+    var.openai_direct ? {
+      LLM_MODEL            = var.openai_direct_model.name
+      LLM_REASONING_EFFORT = var.openai_direct_model.reasoning_effort
+      } : {
+      LLM_MODEL            = var.chat_model.name
+      LLM_REASONING_EFFORT = var.chat_reasoning_effort
+      OPENAI_BASE_URL      = "https://${azurerm_cognitive_account.foundry.custom_subdomain_name}.openai.azure.com/openai/v1/"
+    },
+  )
   identity_env = {
     for role in ["app", "setup"] : role => {
       AZURE_MANAGED_IDENTITY_CLIENT_ID = azurerm_user_assigned_identity.main[role].client_id
@@ -45,6 +52,15 @@ resource "azurerm_container_app" "api" {
     identity_ids = [azurerm_user_assigned_identity.main["app"].id]
   }
 
+  dynamic "secret" {
+    for_each = var.openai_direct ? [local.openai_key_url] : []
+    content {
+      name                = "openai-api-key"
+      identity            = azurerm_user_assigned_identity.main["app"].id
+      key_vault_secret_id = secret.value
+    }
+  }
+
   # Private: only the interface, in the same environment, can reach it.
   ingress {
     external_enabled = false
@@ -76,6 +92,14 @@ resource "azurerm_container_app" "api" {
         }
       }
 
+      dynamic "env" {
+        for_each = var.openai_direct ? ["openai-api-key"] : []
+        content {
+          name        = "OPENAI_API_KEY"
+          secret_name = env.value
+        }
+      }
+
       readiness_probe {
         transport = "HTTP"
         path      = "/health"
@@ -90,7 +114,11 @@ resource "azurerm_container_app" "api" {
     ignore_changes = [template[0].container[0].image]
   }
 
-  depends_on = [azurerm_role_assignment.models]
+  depends_on = [
+    azurerm_cognitive_deployment.embedding,
+    azurerm_role_assignment.models,
+    azurerm_role_assignment.openai_key,
+  ]
 }
 
 resource "azurerm_container_app" "web" {
@@ -171,6 +199,15 @@ resource "azurerm_container_app_job" "setup" {
     identity_ids = [azurerm_user_assigned_identity.main["setup"].id]
   }
 
+  dynamic "secret" {
+    for_each = var.openai_direct ? [local.openai_key_url] : []
+    content {
+      name                = "openai-api-key"
+      identity            = azurerm_user_assigned_identity.main["setup"].id
+      key_vault_secret_id = secret.value
+    }
+  }
+
   template {
     container {
       name    = "setup"
@@ -189,6 +226,14 @@ resource "azurerm_container_app_job" "setup" {
           value = env.value
         }
       }
+
+      dynamic "env" {
+        for_each = var.openai_direct ? ["openai-api-key"] : []
+        content {
+          name        = "OPENAI_API_KEY"
+          secret_name = env.value
+        }
+      }
     }
   }
 
@@ -201,6 +246,8 @@ resource "azurerm_container_app_job" "setup" {
     azurerm_postgresql_flexible_server_configuration.extensions,
     azurerm_postgresql_flexible_server_database.main,
     azurerm_postgresql_flexible_server_firewall_rule.azure,
+    azurerm_cognitive_deployment.embedding,
     azurerm_role_assignment.models,
+    azurerm_role_assignment.openai_key,
   ]
 }

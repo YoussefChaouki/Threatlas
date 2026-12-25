@@ -30,10 +30,10 @@ def test_api_key_is_used_without_a_managed_identity(monkeypatch: pytest.MonkeyPa
 
 
 async def test_managed_identity_replaces_every_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     url = "https://x.openai.azure.com/openai/v1/"
     _use(
         monkeypatch,
-        openai_api_key="sk-ignored",
         openai_base_url=url,
         azure_managed_identity_client_id="id-1",
     )
@@ -50,6 +50,17 @@ async def test_managed_identity_replaces_every_secret(monkeypatch: pytest.Monkey
         "id-1@https://ossrdbms-aad.database.windows.net/.default"
     )
     assert postgres["ssl"].check_hostname
+
+
+async def test_an_explicit_key_is_a_fallback_for_the_models_only(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _use(monkeypatch, openai_api_key="sk-direct", azure_managed_identity_client_id="id-1")
+
+    settings = azure_identity.get_settings()
+    assert azure_identity.openai_client_args()["api_key"] == "sk-direct"
+    assert azure_identity.openai_subprocess_env(settings) == {"OPENAI_API_KEY": "sk-direct"}
+    assert "password" in azure_identity.postgres_connect_args()
 
 
 def test_missing_credentials_fail_with_an_explicit_message(monkeypatch: pytest.MonkeyPatch) -> None:

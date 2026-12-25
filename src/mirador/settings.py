@@ -11,7 +11,8 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr | None = None
     # Any OpenAI-compatible endpoint, e.g. https://<name>.openai.azure.com/openai/v1/
     openai_base_url: str | None = None
-    # On Azure: replaces the OpenAI key and the Postgres password with tokens.
+    # On Azure: replaces the Postgres password, and the OpenAI key when none is
+    # set, with short-lived tokens.
     azure_managed_identity_client_id: str | None = None
     anthropic_api_key: SecretStr | None = None
 

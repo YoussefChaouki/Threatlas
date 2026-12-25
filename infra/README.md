@@ -54,13 +54,28 @@ subscription. Creating an app registration must be allowed in the tenant.
 - **Destroy**: `terraform destroy`, which also deletes the database and its reports.
   The storage account holding the state remains, for a few cents a month.
 
+## Fallback: call OpenAI directly
+
+If the Azure model is unavailable or not good enough, store an OpenAI key in the
+vault, then switch. The key never goes through Terraform:
+
+```bash
+read -rs OPENAI_KEY
+az keyvault secret set --vault-name "$(terraform output -raw key_vault_name)" \
+  --name openai-api-key --value "$OPENAI_KEY" --output none
+unset OPENAI_KEY
+```
+
+Then set `openai_direct = true` in `terraform.tfvars`, plan and apply. OpenAI bills
+these calls to its own account: the Azure credit and budget do not cover them.
+
 ## Cost
 
 PostgreSQL is billed around the clock and is the main fixed cost: roughly $26 a
 month for the default size, storage excluded (East US 2 price seen in December 2026,
 to confirm for your region). The older `B_Standard_B1ms` is cheaper; use it if your
 region still lists it. Containers stop after 15 minutes without traffic, and models are
-billed per token. The budget sends alerts at 50, 80 and 100 %, but does not stop anything.
+billed per token (`gpt-oss-120b`: $0.15 per million in, $0.60 out). The budget sends alerts at 50, 80 and 100 %, but does not stop anything.
 
 ## Checks
 

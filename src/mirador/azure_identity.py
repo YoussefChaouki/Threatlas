@@ -2,6 +2,8 @@
 
 Setting ``AZURE_MANAGED_IDENTITY_CLIENT_ID`` switches every client to
 short-lived Entra tokens, so a deployment holds no model or database secret.
+An explicit ``OPENAI_API_KEY`` still wins for the models: it is the fallback
+when the Azure subscription does not offer a suitable one.
 """
 
 from __future__ import annotations
@@ -44,10 +46,10 @@ def openai_client_args() -> dict[str, Any]:
     """Return ``api_key`` and ``base_url`` for any OpenAI-compatible client."""
     settings = get_settings()
     args: dict[str, Any] = {"base_url": settings.openai_base_url or None}
-    if settings.azure_managed_identity_client_id:
-        args["api_key"] = _async_token(settings.azure_managed_identity_client_id, OPENAI_SCOPE)
-    elif settings.openai_api_key is not None:
+    if settings.openai_api_key is not None:
         args["api_key"] = settings.openai_api_key.get_secret_value()
+    elif settings.azure_managed_identity_client_id:
+        args["api_key"] = _async_token(settings.azure_managed_identity_client_id, OPENAI_SCOPE)
     else:
         raise MiradorBaseError(
             "Set OPENAI_API_KEY, or AZURE_MANAGED_IDENTITY_CLIENT_ID on Azure.",
@@ -62,10 +64,10 @@ def openai_subprocess_env(settings: Settings) -> dict[str, str]:
     live for one research pass, far less than a token's lifetime.
     """
     env: dict[str, str] = {}
-    if settings.azure_managed_identity_client_id:
-        env["OPENAI_API_KEY"] = get_token(settings.azure_managed_identity_client_id, OPENAI_SCOPE)
-    elif settings.openai_api_key is not None:
+    if settings.openai_api_key is not None:
         env["OPENAI_API_KEY"] = settings.openai_api_key.get_secret_value()
+    elif settings.azure_managed_identity_client_id:
+        env["OPENAI_API_KEY"] = get_token(settings.azure_managed_identity_client_id, OPENAI_SCOPE)
     if settings.openai_base_url:
         env["OPENAI_BASE_URL"] = settings.openai_base_url
     return env

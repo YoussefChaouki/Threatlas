@@ -21,23 +21,44 @@ variable "location" {
 }
 
 variable "chat_model" {
-  description = "Model used by the agents. Capacity is in thousands of tokens per minute."
+  description = "Model used by the agents. Capacity is in thousands of tokens per minute. Models other than OpenAI's have their own format, such as OpenAI-OSS."
   type = object({
     name     = string
+    format   = optional(string, "OpenAI")
     version  = string
     sku      = optional(string, "GlobalStandard")
     capacity = optional(number, 50)
   })
   default = {
-    name    = "gpt-6-luna"
-    version = "2026-09-22"
+    name     = "gpt-oss-120b"
+    format   = "OpenAI-OSS"
+    version  = "4"
+    capacity = 250
   }
 }
 
 variable "chat_reasoning_effort" {
-  description = "Reasoning effort sent to the chat model; empty for models that have none."
+  description = "Reasoning effort sent to the chat model; empty for models that have none. gpt-oss accepts low, medium or high."
   type        = string
-  default     = "none"
+  default     = "low"
+}
+
+variable "openai_direct" {
+  description = "Fallback: call OpenAI directly instead of Azure models. The key must first be stored in Key Vault as openai-api-key."
+  type        = bool
+  default     = false
+}
+
+variable "openai_direct_model" {
+  description = "Model used with openai_direct, and its reasoning effort."
+  type = object({
+    name             = string
+    reasoning_effort = string
+  })
+  default = {
+    name             = "gpt-6-luna"
+    reasoning_effort = "none"
+  }
 }
 
 variable "embedding_model" {
