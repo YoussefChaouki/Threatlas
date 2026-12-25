@@ -15,6 +15,7 @@ import pytest
 
 from mirador.agents.analyst import AnalystAgent
 from mirador.exceptions import AgentError
+from mirador.owasp import OWASP_LLM_TOP10
 from mirador.schemas.models import (
     AgentState,
     CriticReport,
@@ -775,3 +776,14 @@ def test_analyst_helpers_downgrade_severity() -> None:
     assert _downgrade_severity(Severity.HIGH) == Severity.MEDIUM
     assert _downgrade_severity(Severity.MEDIUM) == Severity.LOW
     assert _downgrade_severity(Severity.LOW) == Severity.LOW
+
+
+async def test_analyst_prompt_defines_every_owasp_category() -> None:
+    """Models remember older numbering, so the prompt must spell out this edition."""
+    plan = [_task(FocusArea.SUPPLY_CHAIN, task_id="task-sc")]
+    llm = _FakeLLM(json.dumps(_surface_payload()))
+
+    await AnalystAgent(llm=llm).run(_state(plan=plan, findings=_strong_findings("task-sc")))
+
+    for category in OWASP_LLM_TOP10.values():
+        assert f"{category.code}: {category.name}" in llm.calls[-1]

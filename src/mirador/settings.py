@@ -25,10 +25,13 @@ class Settings(BaseSettings):
     nvd_api_key: SecretStr | None = None
 
     # Model configuration
-    llm_model: str = "gpt-4o"
+    llm_model: str = "gpt-6-luna"
     # Agents emit structured JSON parsed by Pydantic — deterministic
     # decoding cuts validation retries; raise only for exploratory use.
     llm_temperature: float = 0.0
+    # Required by reasoning models (gpt-5 and later): "none" keeps the
+    # temperature above usable; any other level makes the API reject it.
+    llm_reasoning_effort: str | None = "none"
     # OpenAI SDK retries (exponential backoff, honours Retry-After) — a
     # transient 429 must never kill a multi-minute pipeline run.
     llm_max_retries: int = 5

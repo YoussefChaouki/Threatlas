@@ -33,6 +33,7 @@ from typing import Any, cast
 from mirador.agents.base import AgentBase
 from mirador.exceptions import AgentError
 from mirador.memory.semantic import SemanticMemory
+from mirador.owasp import OWASP_LLM_TOP10, OWASP_VERSION
 from mirador.schemas.models import (
     AgentState,
     FindingResult,
@@ -64,6 +65,10 @@ _SEVERITY_ORDER: list[Severity] = [
 # Triggers a one-band downgrade when evidence is thin / weak.
 _MIN_EVIDENCE_FOR_FULL_BAND = 2
 _MIN_TOP_RELEVANCE_FOR_FULL_BAND = 0.6
+
+_OWASP_CATALOGUE = "\n".join(
+    f"- {c.code}: {c.name} — {c.summary}" for c in OWASP_LLM_TOP10.values()
+)
 
 # Canonical OWASP LLM Top 10 category per focus area. Used as the
 # deterministic fallback when the LLM emits a null owasp_category for a
@@ -372,8 +377,10 @@ class AnalystAgent(AgentBase):
             "rubric above using the target's trust boundaries — do NOT "
             "default to HIGH. If the evidence does not demonstrate impact at "
             "a band for THIS target, pick the lower one.\n"
-            "Pick owasp_category from the OWASP LLM Top 10 2026 (e.g. LLM01, "
-            "LLM02, LLM06, ...). Judge the threat IN THE CONTEXT of the LLM "
+            f"Pick owasp_category from the OWASP LLM Top 10 {OWASP_VERSION}. Its "
+            "numbering differs from earlier editions: use ONLY these codes.\n"
+            f"{_OWASP_CATALOGUE}\n"
+            "Judge the threat IN THE CONTEXT of the LLM "
             "service: an unauthenticated DoS on an LLM API is LLM06, data "
             "exfiltration through the LLM context is LLM02. Default mapping "
             "by focus area when nothing more specific applies: "

@@ -9,33 +9,30 @@ interface Metric {
   tone?: "default" | "accent" | "crit";
 }
 
-// Source: docs/EVAL_RESULTS.md (June 2026, live GPT-4o, 5 architectures).
+// Counted, not estimated: the first live report (2026-12-24, one RAG target)
+// and the bundled MITRE ATLAS and OWASP releases.
 const METRICS: Metric[] = [
   {
-    label: "Surface coverage",
-    value: "80",
-    unit: "%",
+    label: "Cited evidence",
+    value: "60",
     tone: "accent",
-    desc: "Expected threat surfaces found across 5 reference architectures.",
+    desc: "Sources behind the first live report: MITRE ATLAS, arXiv and NVD.",
   },
   {
-    label: "Δ vs single-prompt",
-    value: "+53",
-    unit: "pts",
+    label: "Attack surfaces",
+    value: "5",
+    desc: "In that same report, each with a justified severity and mitigations.",
+  },
+  {
+    label: "ATLAS techniques",
+    value: "235",
     tone: "accent",
-    desc: "Surface coverage of the multi-agent loop vs. a one-shot prompt baseline (26.7%).",
+    desc: "MITRE ATLAS 2026.11, searchable by the agents.",
   },
   {
-    label: "OWASP coverage",
-    value: "80",
-    unit: "%",
-    desc: "Expected OWASP categories found. The one-shot baseline, asked to list them, reaches 93%.",
-  },
-  {
-    label: "P50 latency",
-    value: "~75",
-    unit: "s",
-    desc: "Per report, one to two research passes.",
+    label: "OWASP categories",
+    value: "10",
+    desc: "LLM Top 10 2026. Evaluation results and their limits are in the repository.",
   },
 ];
 
@@ -58,7 +55,7 @@ export function Numbers() {
       id="metrics"
       num="04"
       title="Numbers that matter"
-      meta="measured june 2026 · 5 architectures"
+      meta="first live report · december 2026"
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-border">
         {METRICS.map((m) => (
