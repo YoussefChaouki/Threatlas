@@ -6,6 +6,7 @@ dependency providers so no real Redis / Postgres / pipeline runs.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Callable
 from typing import Any
@@ -14,6 +15,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi.testclient import TestClient
 
+from mirador.api import main as main_module
 from mirador.api.main import (
     create_app,
     get_pg_pool,
@@ -23,6 +25,7 @@ from mirador.api.main import (
 )
 from mirador.exceptions import AgentError
 from mirador.schemas.models import AgentEvent
+from mirador.settings import Settings
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -425,3 +428,26 @@ def test_cors_allows_frontend_origin() -> None:
 @pytest.fixture(autouse=True)
 def _silence_unraisable() -> None:
     return None
+
+
+def test_health_ignores_redis_when_it_is_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(main_module, "get_settings", lambda: Settings(redis_url=""))
+    pool = MagicMock()
+    pool.acquire.return_value = AsyncMock()
+
+    response = _build_client(redis_client=None, pg_pool=pool).get("/health")
+
+    assert response.json() == {"status": "ok", "redis": None, "postgres": True}
+
+
+async def test_heartbeat_fills_silences_without_losing_events() -> None:
+    async def slow() -> AsyncIterator[bytes]:
+        yield b"first"
+        await asyncio.sleep(0.05)
+        yield b"second"
+
+    chunks = [c async for c in main_module._with_heartbeat(slow(), interval=0.01)]
+
+    assert chunks[0] == b"first"
+    assert chunks[-1] == b"second"
+    assert set(chunks[1:-1]) == {b": keep-alive\n\n"}

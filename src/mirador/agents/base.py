@@ -5,6 +5,7 @@ from typing import Any
 
 import structlog
 
+from mirador.azure_identity import openai_client_args
 from mirador.observability.langfuse import get_langfuse_handler
 from mirador.schemas.models import AgentState
 from mirador.settings import get_settings
@@ -40,7 +41,7 @@ class AgentBase(ABC):
             temperature=settings.llm_temperature if effort in (None, "none") else None,
             reasoning_effort=effort,
             max_retries=settings.llm_max_retries,
-            openai_api_key=settings.openai_api_key.get_secret_value(),
+            **openai_client_args(),
         )
 
     # ----- Langfuse instrumentation helpers -------------------------------

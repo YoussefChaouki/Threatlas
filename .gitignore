@@ -45,3 +45,9 @@ docs/SPRINTS.md
 
 # eval harness runtime artifacts
 tests/eval/results.json
+
+# Terraform
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan

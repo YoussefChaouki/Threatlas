@@ -14,7 +14,7 @@ generous negative space. Design tokens live in `tailwind.config.ts` +
 | `/`                  | Prompt textarea, example chips, "Execute analysis" → starts a run.     |
 | `/runs/[id]`         | Live SSE feed (event timeline + per-agent stats sidebar).              |
 | `/reports/[id]`      | Summary of a completed run (target, severity counters, top vectors).   |
-| `/history`           | Past runs (placeholder until backend `GET /reports` lands).            |
+| `/history`           | Past runs, from `GET /reports`.                                      |
 
 ## Stack
 
@@ -50,7 +50,7 @@ CORS on the backend already whitelists `http://localhost:3000`
 | `npm run dev`   | Next dev server with HMR.                   |
 | `npm run build` | Production build (also runs `tsc`).         |
 | `npm run start` | Serve the production build.                 |
-| `npm run lint`  | `eslint` via `next lint`.                   |
+| `npm run lint`  | `eslint`.                                   |
 | `npm run typecheck` | `tsc --noEmit` (strict mode).           |
 
 ## File layout

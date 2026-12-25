@@ -18,6 +18,7 @@ touch real infrastructure.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -29,6 +30,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
+from mirador.azure_identity import postgres_connect_args
 from mirador.exceptions import AgentError
 from mirador.graph.graph import run_pipeline
 from mirador.graph.streaming import stream_pipeline_events
@@ -44,8 +46,11 @@ from mirador.schemas.models import (
     ThreatReport,
     ThreatReportSummary,
 )
+from mirador.settings import get_settings
 
 logger = structlog.get_logger(__name__)
+
+_HEARTBEAT_SECONDS = 15.0
 
 
 # ---------------------------------------------------------------------------
@@ -66,11 +71,10 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     try:
         from redis.asyncio import Redis
 
-        from mirador.settings import get_settings
-
         settings = get_settings()
         try:
-            redis_client = Redis.from_url(settings.redis_url)
+            if settings.redis_url:
+                redis_client = Redis.from_url(settings.redis_url)
         except Exception as exc:  # noqa: BLE001
             logger.warning("redis_init_failed", error=str(exc))
             redis_client = None
@@ -80,8 +84,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
 
             pg_pool = await asyncpg.create_pool(
                 dsn=to_asyncpg_dsn(settings.postgres_dsn),
-                min_size=1,
+                # Connect on first use, so that a database that is late or
+                # restarting does not disable memory until the next restart.
+                min_size=0,
                 max_size=5,
+                **postgres_connect_args(),
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning("postgres_init_failed", error=str(exc))
@@ -197,7 +204,7 @@ def create_app() -> FastAPI:
                 yield _format_sse(event)
 
         return StreamingResponse(
-            event_source(),
+            _with_heartbeat(event_source()),
             media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
@@ -287,9 +294,10 @@ def create_app() -> FastAPI:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("health_postgres_failed", error=str(exc))
                 pg_ok = False
+        redis_needed = bool(get_settings().redis_url)
         return {
-            "status": "ok" if (redis_ok and pg_ok) else "degraded",
-            "redis": redis_ok,
+            "status": "ok" if pg_ok and (redis_ok or not redis_needed) else "degraded",
+            "redis": redis_ok if redis_needed else None,
             "postgres": pg_ok,
         }
 
@@ -306,6 +314,30 @@ def create_app() -> FastAPI:
     app.dependency_overrides[get_pg_pool] = _runtime_get_pg_pool
 
     return app
+
+
+async def _with_heartbeat(
+    source: AsyncIterator[bytes], interval: float = _HEARTBEAT_SECONDS
+) -> AsyncIterator[bytes]:
+    """Insert SSE comments while ``source`` is silent.
+
+    A research pass can stay silent for minutes, and proxies drop idle
+    connections (after four minutes on Azure Container Apps).
+    """
+    pending = asyncio.ensure_future(anext(source, None))
+    try:
+        while True:
+            done, _ = await asyncio.wait({pending}, timeout=interval)
+            if not done:
+                yield b": keep-alive\n\n"
+                continue
+            chunk = pending.result()
+            if chunk is None:
+                return
+            yield chunk
+            pending = asyncio.ensure_future(anext(source, None))
+    finally:
+        pending.cancel()
 
 
 def _format_sse(event: AgentEvent) -> bytes:

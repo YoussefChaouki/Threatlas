@@ -110,6 +110,35 @@ jobs:
       - run: uv run --project "$GITHUB_WORKSPACE" pytest tests
         working-directory: mcp_servers/${{ matrix.server }}
 
+  # Offline: validates the Azure configuration without an account or a cost.
+  infra:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.3"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test
+      - run: shellcheck bootstrap.sh ../scripts/deploy/*.sh
+
+  web-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t web frontend
+      - name: The interface starts and hides the API routes it does not proxy
+        run: |
+          docker run -d --name web -p 3000:3000 -e MIRADOR_API_URL=http://127.0.0.1:9 web
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 localhost:3000/healthz
+          curl -fsS localhost:3000/ > /dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:3000/api/docs)" = 404
+
   image:
     runs-on: ubuntu-latest
     env:
@@ -129,3 +158,12 @@ jobs:
           done
           docker compose logs app
           exit 1
+      - name: Migrations are repeatable and give the API its own limited role
+        run: |
+          docker compose exec -T postgres psql -U mirador -c 'CREATE ROLE "id-app" LOGIN'
+          for _ in 1 2; do
+            docker compose run --rm -e DB_APP_ROLE=id-app app python scripts/migrate.py
+          done
+          as_app() { docker compose exec -T postgres psql -U mirador -v ON_ERROR_STOP=1 -c "SET ROLE \"id-app\"; $1"; }
+          as_app "SELECT count(*) FROM threat_patterns; SELECT count(*) FROM threat_report_summaries"
+          if as_app "DELETE FROM threat_report_summaries"; then exit 1; fi

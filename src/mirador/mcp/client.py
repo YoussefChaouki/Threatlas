@@ -25,6 +25,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.types import CallToolResult
 
+from mirador.azure_identity import openai_subprocess_env
 from mirador.exceptions import MCPClientError
 from mirador.settings import get_settings
 
@@ -232,7 +233,7 @@ def _server_env(server_name: str) -> dict[str, str]:
     settings = get_settings()
     env: dict[str, str] = {}
     if server_name == "atlas":
-        env["OPENAI_API_KEY"] = settings.openai_api_key.get_secret_value()
+        env.update(openai_subprocess_env(settings))
     if server_name == "nvd" and settings.nvd_api_key is not None:
         env["NVD_API_KEY"] = settings.nvd_api_key.get_secret_value()
     return env
