@@ -15,9 +15,9 @@ variable "environment" {
 }
 
 variable "location" {
-  description = "Azure region. It must offer the models below and be allowed by the subscription's policies."
+  description = "Azure region. It must offer the models and the database size below, and be allowed by the subscription's policies."
   type        = string
-  default     = "eastus2"
+  default     = "westus3"
 }
 
 variable "chat_model" {
@@ -52,6 +52,12 @@ variable "embedding_model" {
     name    = "text-embedding-3-small"
     version = "1"
   }
+}
+
+variable "database_sku" {
+  description = "PostgreSQL size, as tier_name. Regions differ: West US 3 documents only the v2 burstable sizes."
+  type        = string
+  default     = "B_Standard_B2ats_v2"
 }
 
 variable "allowed_user_object_ids" {

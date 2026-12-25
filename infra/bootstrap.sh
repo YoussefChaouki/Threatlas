@@ -7,7 +7,7 @@
 set -euo pipefail
 
 subscription="${1:?usage: ./bootstrap.sh <subscription-id> [region]}"
-location="${2:-eastus2}"
+location="${2:-westus3}"
 group="rg-mirador-tfstate"
 account="stmiradortf$(printf '%s' "$subscription" | shasum | cut -c1-8)"
 

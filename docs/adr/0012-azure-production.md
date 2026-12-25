@@ -29,6 +29,10 @@ vide le désactive.
 - **Une région, un abonnement, une instance au plus.** Pas de reprise après la perte d'une région.
 - **Un secret subsiste**, celui de la connexion Microsoft. Il est dans Key Vault, mais aussi dans
   l'état Terraform, dont le stockage est privé et sans clé d'accès.
+- **Région imposée : West US 3.** L'abonnement étudiant n'autorise que cinq régions (Spain
+  Central, Germany West Central, Denmark East, Belgium Central, West US 3), et c'est la seule
+  des cinq qui propose `gpt-6-luna`. Elle n'offre, selon la documentation, que les petites tailles
+  de base v2 : la plus petite a 1 Gio de mémoire, ce qui suffit pour 245 motifs.
 - **Données hors d'Europe.** Les régions qui proposent `gpt-6-luna` sont en Amérique, et le type
   « Global Standard » peut traiter une requête dans une autre région.
 - **Pas d'analyse de vulnérabilités des images** pour l'instant ; les dépendances sont auditées en CI.
