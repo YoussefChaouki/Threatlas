@@ -18,7 +18,8 @@ class AgentBase(ABC):
     def __init__(self) -> None:
         self._logger = structlog.get_logger(self.__class__.__name__)
 
-    def _get_llm(self) -> Any:  # noqa: ANN401
+    @staticmethod
+    def _get_llm() -> Any:  # noqa: ANN401
         """Build a ChatOpenAI instance configured from Settings.
 
         Returns Any: langchain_openai generics cause mypy module-level type
@@ -31,9 +32,13 @@ class AgentBase(ABC):
         from langchain_openai import ChatOpenAI  # lazy: keeps module types clean
 
         settings = get_settings()
+        # gpt-4 models reject the parameter, and an older .env still names one.
+        takes_effort = not settings.llm_model.startswith("gpt-4")
+        effort = (settings.llm_reasoning_effort or None) if takes_effort else None
         return ChatOpenAI(
             model=settings.llm_model,
-            temperature=settings.llm_temperature,
+            temperature=settings.llm_temperature if effort in (None, "none") else None,
+            reasoning_effort=effort,
             max_retries=settings.llm_max_retries,
             openai_api_key=settings.openai_api_key.get_secret_value(),
         )

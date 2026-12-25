@@ -26,6 +26,8 @@ logger = structlog.get_logger(__name__)
 def build_graph(
     checkpointer: Any = None,  # noqa: ANN401
     pg_pool: Any = None,  # noqa: ANN401
+    *,
+    use_episodic: bool = True,
 ) -> Any:  # noqa: ANN401
     """Compile and return the Mirador StateGraph.
 
@@ -37,13 +39,15 @@ def build_graph(
             lookup), Analyst (threat pattern lookup) and Writer (summary
             persistence) are wired up against it; otherwise they fall back
             to no-op behaviour and no ``ThreatReportSummary`` is written.
+        use_episodic: Set to ``False`` to neither read nor write past runs,
+            so that repeated evaluation runs stay independent.
 
     Returns:
         Compiled StateGraph ready for ainvoke.
     """
     from langgraph.graph import END, StateGraph
 
-    episodic = EpisodicMemory(pool=pg_pool) if pg_pool is not None else None
+    episodic = EpisodicMemory(pool=pg_pool) if pg_pool is not None and use_episodic else None
     semantic = SemanticMemory(pool=pg_pool) if pg_pool is not None else None
     embed_fn = get_openai_embed_fn() if pg_pool is not None else None
 
@@ -79,6 +83,8 @@ async def run_pipeline(
     session_id: str | None = None,
     checkpointer: Any = None,  # noqa: ANN401
     pg_pool: Any = None,  # noqa: ANN401
+    *,
+    use_episodic: bool = True,
 ) -> ThreatReport:
     """Execute the full Mirador pipeline and return a ThreatReport.
 
@@ -86,6 +92,8 @@ async def run_pipeline(
         target_description: AI system architecture description to analyse.
         session_id: Optional session ID; a UUID is generated when omitted.
         checkpointer: Optional LangGraph checkpointer for working memory.
+        pg_pool: Optional asyncpg pool, see :func:`build_graph`.
+        use_episodic: See :func:`build_graph`.
 
     Returns:
         Completed ThreatReport.
@@ -94,7 +102,7 @@ async def run_pipeline(
         AgentError: If the pipeline completes without generating a report.
     """
     resolved_id = session_id or str(uuid4())
-    compiled = build_graph(checkpointer, pg_pool=pg_pool)
+    compiled = build_graph(checkpointer, pg_pool=pg_pool, use_episodic=use_episodic)
 
     initial_state: AgentState = {
         "messages": [HumanMessage(content=target_description)],

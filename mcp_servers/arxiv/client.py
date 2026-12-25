@@ -1,7 +1,7 @@
 """Async HTTP client wrapping the arXiv Atom API.
 
 Features:
-    * Token-bucket rate limiting (default 3 req/s — the published arXiv limit).
+    * Rate limiting (default one request every 3 s — the published arXiv limit).
     * Retry with exponential back-off on HTTP 429 and 5xx.
     * Atom/XML parsing into :class:`ArxivPaper` models.
 
@@ -32,7 +32,8 @@ logger = structlog.get_logger(__name__)
 
 ARXIV_API_URL: Final[str] = "https://export.arxiv.org/api/query"
 ATOM_NS: Final[str] = "{http://www.w3.org/2005/Atom}"
-DEFAULT_RATE_LIMIT_PER_SECOND: Final[float] = 3.0
+# https://info.arxiv.org/help/api/tou.html — one request every three seconds.
+DEFAULT_RATE_LIMIT_PER_SECOND: Final[float] = 1 / 3
 DEFAULT_TIMEOUT_SECONDS: Final[float] = 30.0
 DEFAULT_MAX_RETRIES: Final[int] = 3
 

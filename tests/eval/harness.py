@@ -20,6 +20,8 @@ import difflib
 import re
 import time
 from collections import Counter
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
@@ -27,7 +29,8 @@ from typing import Any, cast
 import structlog
 from pydantic import BaseModel, Field
 
-from mirador.exceptions import AgentError
+from mirador.exceptions import AgentError, MemoryLayerError
+from mirador.owasp import OWASP_LLM_TOP10, OWASP_VERSION
 from mirador.schemas.models import ThreatReport
 from tests.eval.architectures import ARCHITECTURES, Architecture
 
@@ -267,11 +270,35 @@ def _build_mock_pipeline() -> Any:  # noqa: ANN401 — CompiledStateGraph has no
     return graph.compile()
 
 
-async def _run_mirador(arch: Architecture, *, use_real_llm: bool) -> ThreatReport:
+@asynccontextmanager
+async def pattern_library_pool() -> AsyncIterator[Any]:
+    """Yield a pool on the ingested pattern library, or fail before any LLM call."""
+    import asyncpg
+
+    from mirador.memory.postgres import to_asyncpg_dsn
+    from mirador.settings import get_settings
+
+    pool = await asyncpg.create_pool(dsn=to_asyncpg_dsn(get_settings().postgres_dsn))
+    try:
+        if not await pool.fetchval("SELECT count(*) FROM threat_patterns"):
+            raise MemoryLayerError(
+                "The pattern library is empty: run scripts/ingest_patterns.py first."
+            )
+        yield pool
+    finally:
+        await pool.close()
+
+
+async def _run_mirador(
+    arch: Architecture,
+    *,
+    use_real_llm: bool,
+    pg_pool: Any = None,  # noqa: ANN401 — asyncpg ships no type stubs.
+) -> ThreatReport:
     if use_real_llm:
         from mirador.graph.graph import run_pipeline
 
-        return await run_pipeline(arch.description)
+        return await run_pipeline(arch.description, pg_pool=pg_pool, use_episodic=False)
 
     from langchain_core.messages import HumanMessage
 
@@ -311,7 +338,7 @@ async def run_eval(
 
     Args:
         use_real_llm: When ``True`` run the live pipeline (requires
-            ``OPENAI_API_KEY`` plus Redis/Postgres); otherwise use the
+            ``OPENAI_API_KEY`` and an ingested pattern library); otherwise use the
             deterministic offline mock.
         architectures: Override the benchmark set (defaults to
             :data:`ARCHITECTURES`).
@@ -323,18 +350,19 @@ async def run_eval(
     """
     targets = architectures if architectures is not None else ARCHITECTURES
     results: list[CoverageResult] = []
-    for arch in targets:
-        start = time.perf_counter()
-        report = await _run_mirador(arch, use_real_llm=use_real_llm)
-        latency = time.perf_counter() - start
-        result = _score_mirador(arch, report, latency)
-        results.append(result)
-        logger.info(
-            "eval_architecture_done",
-            architecture=arch.id,
-            owasp_coverage=round(result.owasp_coverage, 3),
-            surface_coverage=round(result.surface_coverage, 3),
-        )
+    async with pattern_library_pool() if use_real_llm else nullcontext() as pool:
+        for arch in targets:
+            start = time.perf_counter()
+            report = await _run_mirador(arch, use_real_llm=use_real_llm, pg_pool=pool)
+            latency = time.perf_counter() - start
+            result = _score_mirador(arch, report, latency)
+            results.append(result)
+            logger.info(
+                "eval_architecture_done",
+                architecture=arch.id,
+                owasp_coverage=round(result.owasp_coverage, 3),
+                surface_coverage=round(result.surface_coverage, 3),
+            )
 
     eval_results = _aggregate(results, used_real_llm=use_real_llm)
     if results_path is not None:
@@ -350,21 +378,14 @@ _BASELINE_PROMPT = (
     "You are a security expert. Identify all security threats in the AI system "
     "described below. Respond ONLY with a JSON object of the form "
     '{{"owasp_categories": ["LLM01", ...], "threat_surfaces": ["short name", ...]}} '
-    "using OWASP LLM Top 10 codes.\n\nSystem: {description}"
+    "using these OWASP LLM Top 10 {version} codes:\n{categories}\n\nSystem: {description}"
 )
 
 
 def _real_baseline_llm() -> Any:  # noqa: ANN401 — langchain generics contaminate types.
-    from langchain_openai import ChatOpenAI
+    from mirador.agents.base import AgentBase
 
-    from mirador.settings import get_settings
-
-    settings = get_settings()
-    return ChatOpenAI(
-        model=settings.llm_model,
-        openai_api_key=settings.openai_api_key.get_secret_value(),
-        temperature=0,
-    )
+    return AgentBase._get_llm()  # same model settings as the pipeline
 
 
 def _parse_baseline(content: str) -> tuple[set[str], list[str]]:
@@ -408,7 +429,11 @@ async def run_single_prompt_baseline(
         A :class:`CoverageResult` with ``strategy="baseline"``.
     """
     model = llm if llm is not None else _real_baseline_llm()
-    prompt = _BASELINE_PROMPT.format(description=architecture.description)
+    prompt = _BASELINE_PROMPT.format(
+        version=OWASP_VERSION,
+        categories="\n".join(f"{code}: {c.name}" for code, c in OWASP_LLM_TOP10.items()),
+        description=architecture.description,
+    )
     start = time.perf_counter()
     response = await model.ainvoke(prompt)
     latency = time.perf_counter() - start

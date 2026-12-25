@@ -17,6 +17,7 @@ from __future__ import annotations
 import asyncio
 import os
 import time
+from collections import deque
 from types import TracebackType
 from typing import Any, Final
 
@@ -33,8 +34,13 @@ from tenacity import (
 logger = structlog.get_logger(__name__)
 
 NVD_BASE_URL: Final[str] = "https://services.nvd.nist.gov/rest/json/cves/2.0"
-RATE_LIMIT_NO_KEY: Final[float] = 5.0
-RATE_LIMIT_WITH_KEY: Final[float] = 50.0
+# https://nvd.nist.gov/developers/start-here — requests per rolling window.
+RATE_WINDOW_SECONDS: Final[float] = 30.0
+MAX_CALLS_NO_KEY: Final[int] = 5
+MAX_CALLS_WITH_KEY: Final[int] = 50
+# Wait before retrying a refused call when NVD sends no Retry-After. With three
+# attempts this outlasts a window filled by a previous server process.
+RATE_LIMIT_BACKOFF_SECONDS: Final[float] = 16.0
 DEFAULT_TIMEOUT_SECONDS: Final[float] = 30.0
 DEFAULT_MAX_RETRIES: Final[int] = 3
 ALLOWED_SEVERITIES: Final[frozenset[str]] = frozenset({"CRITICAL", "HIGH", "MEDIUM", "LOW"})
@@ -56,21 +62,20 @@ class NVDAPIError(Exception):
 
 
 class _RateLimiter:
-    """Sleep-based limiter capping calls at one per ``min_interval`` seconds."""
+    """Allows ``max_calls`` per rolling window of ``period`` seconds."""
 
-    def __init__(self, min_interval: float) -> None:
-        self._min_interval = min_interval
+    def __init__(self, max_calls: int, period: float) -> None:
+        self._period = period
+        self._calls: deque[float] = deque(maxlen=max_calls)
         self._lock = asyncio.Lock()
-        self._next_time = 0.0
 
     async def acquire(self) -> None:
         async with self._lock:
-            now = time.monotonic()
-            wait = self._next_time - now
-            if wait > 0:
-                await asyncio.sleep(wait)
-                now = time.monotonic()
-            self._next_time = now + self._min_interval
+            if len(self._calls) == self._calls.maxlen:
+                wait = self._calls[0] + self._period - time.monotonic()
+                if wait > 0:
+                    await asyncio.sleep(wait)
+            self._calls.append(time.monotonic())
 
 
 class NVDClient:
@@ -89,9 +94,12 @@ class NVDClient:
         self._client = client or httpx.AsyncClient(timeout=DEFAULT_TIMEOUT_SECONDS)
         self._owns_client = client is None
         if rate_limit_per_second is None:
-            rate_limit_per_second = RATE_LIMIT_WITH_KEY if api_key else RATE_LIMIT_NO_KEY
-        self._effective_rate = rate_limit_per_second
-        self._limiter = _RateLimiter(1.0 / rate_limit_per_second)
+            max_calls = MAX_CALLS_WITH_KEY if api_key else MAX_CALLS_NO_KEY
+            period = RATE_WINDOW_SECONDS
+        else:
+            max_calls, period = 1, 1.0 / rate_limit_per_second
+        self._effective_rate = max_calls / period
+        self._limiter = _RateLimiter(max_calls, period)
         self._max_retries = max_retries
 
     @property
@@ -195,8 +203,7 @@ class NVDClient:
         status = response.status_code
         if status in (403, 429):
             retry_after = _parse_retry_after(response.headers.get("Retry-After"))
-            if retry_after is not None and retry_after > 0:
-                await asyncio.sleep(retry_after)
+            await asyncio.sleep(RATE_LIMIT_BACKOFF_SECONDS if retry_after is None else retry_after)
             raise NVDAPIError(
                 f"NVD rate limit / forbidden ({status})",
                 retryable=True,

@@ -8,9 +8,9 @@ export default function HomePage() {
       <StatusBar>
         <Pill tone="ready">System ready</Pill>
         <StatusSep />
-        <StatusItem label="Model">gpt-4o</StatusItem>
+        <StatusItem label="Model">gpt-6-luna</StatusItem>
         <StatusSep />
-        <StatusItem label="Budget">~12s · 8K tok</StatusItem>
+        <StatusItem label="Budget">~4 min</StatusItem>
         <StatusSep />
         <StatusItem label="Iter">max 3</StatusItem>
         <span className="ml-auto">

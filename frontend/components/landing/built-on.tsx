@@ -18,7 +18,7 @@ const MEMORY_TOOLS: Chip[] = [
   { k: "pgvector", v: "1536-dim" },
   { k: "mcp", v: "4 servers" },
   { k: "langfuse", v: "traces" },
-  { k: "openai", v: "gpt-4o" },
+  { k: "openai", v: "gpt-6-luna" },
   { k: "anthropic", v: "fallback" },
 ];
 
