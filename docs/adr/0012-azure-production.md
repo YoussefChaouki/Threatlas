@@ -38,7 +38,8 @@ vide le désactive.
   traiter une requête dans une autre région.
 - **Qualité non mesurée sur ce modèle.** L'évaluation publiée porte sur `gpt-6-luna`, refusé sur
   l'abonnement étudiant (« not supported in your subscription »). Elle ne vaut pas pour
-  `gpt-oss-120b` : il faut la refaire avant d'annoncer un résultat en production.
+  `gpt-oss-120b` : il faut la refaire avant d'annoncer un résultat en production. Une seule analyse réelle a été
+  faite sur ce modèle, le 25 décembre 2026 (voir ADR-0008).
 - **Pas d'analyse de vulnérabilités des images** pour l'instant ; les dépendances sont auditées en CI.
 
 ## Solution de secours

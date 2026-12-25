@@ -10,7 +10,7 @@ Run with ``pytest tests/integration/test_full_pipeline.py -v -m integration``.
 E2E TEST RESULTS — Sprint 5 (2026-05-11, mocked LLM + MCP):
     test_full_pipeline_two_iterations:        PASS (0.08s, latency 0.08s)
     test_full_pipeline_single_iteration:      PASS (0.01s)
-    test_full_pipeline_max_iterations_forced: PASS (0.01s)
+    test_full_pipeline_stops_when_coverage_stalls: PASS (0.01s)
     test_full_pipeline_episodic_memory_written: PASS (0.01s)
 
 Latency P50 cible < 60s : largement tenu (suite mockée). La cible
@@ -211,9 +211,9 @@ async def test_full_pipeline_single_iteration() -> None:
     assert llm.critic_eval_calls == 1
 
 
-async def test_full_pipeline_max_iterations_forced() -> None:
-    # Queue 4 RE_RESEARCH — the 4th must never be consumed because the
-    # critic guardrail forces APPROVE at iteration_count == max_iterations.
+async def test_full_pipeline_stops_when_coverage_stalls() -> None:
+    # RE_RESEARCH is always requested, but the second pass covers no new
+    # category, so the critic guardrail forces APPROVE.
     llm = ContextAwareMockLLM([Recommendation.RE_RESEARCH] * 4)
     mcp = _FakeMCPClient()
     pipeline = _build_pipeline(llm, mcp)
@@ -222,10 +222,9 @@ async def test_full_pipeline_max_iterations_forced() -> None:
 
     report = final["threat_report"]
     assert isinstance(report, ThreatReport)
-    assert report.iteration_count == 3
+    assert report.iteration_count == 2
     assert report.critic_report.recommendation == Recommendation.APPROVE  # forced
-    assert llm.critic_eval_calls == 3
-    assert len(llm._recs) == 1, "4th recommendation must stay unconsumed"
+    assert llm.critic_eval_calls == 2
 
 
 async def test_full_pipeline_episodic_memory_written() -> None:

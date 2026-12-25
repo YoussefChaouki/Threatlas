@@ -18,6 +18,7 @@ from mirador.agents.critic import OWASP_LLM_TOP10, CriticAgent
 from mirador.exceptions import AgentError
 from mirador.schemas.models import (
     AgentState,
+    CriticReport,
     FindingResult,
     FocusArea,
     Recommendation,
@@ -206,6 +207,36 @@ async def test_force_approve_at_max_iterations() -> None:
     assert report.re_research_tasks == []
     # Deterministic coverage: LLM01 covered of [LLM01, LLM04] applicable.
     assert report.overall_score == 0.5
+
+
+@pytest.mark.parametrize(
+    ("previous_score", "expected"),
+    [(0.25, Recommendation.RE_RESEARCH), (0.5, Recommendation.APPROVE)],
+)
+async def test_the_loop_continues_only_while_coverage_improves(
+    previous_score: float, expected: Recommendation
+) -> None:
+    llm = _FakeLLM(
+        [
+            json.dumps(["LLM01", "LLM04"]),
+            _critic_payload(
+                score=0.5,
+                recommendation=Recommendation.RE_RESEARCH,
+                gaps=["LLM04 not covered"],
+                re_research_tasks=[_re_research_task(FocusArea.SUPPLY_CHAIN)],
+            ),
+        ],
+    )
+    state = _state(iteration_count=2)
+    state["critic_report"] = CriticReport(
+        overall_score=previous_score, gaps=[], recommendation=Recommendation.APPROVE
+    )
+
+    report = (await CriticAgent(llm=llm).run(state))["critic_report"]
+
+    assert report is not None
+    assert report.overall_score == 0.5
+    assert report.recommendation == expected
 
 
 async def test_force_approve_when_llm_returns_inconsistent_high_score() -> None:

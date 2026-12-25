@@ -75,8 +75,8 @@ resource "azurerm_container_app" "api" {
     min_replicas = 0
     max_replicas = 1
     # Azure counts request arrivals, not open requests, so an analysis that has
-    # been streaming for minutes looks idle. Wait well past its duration.
-    cooldown_period_in_seconds = 900
+    # been streaming for minutes looks idle. Wait well past its duration: the first one took 16 minutes.
+    cooldown_period_in_seconds = 1800
 
     container {
       name   = "api"
@@ -152,7 +152,7 @@ resource "azurerm_container_app" "web" {
   template {
     min_replicas               = 0
     max_replicas               = 1
-    cooldown_period_in_seconds = 900
+    cooldown_period_in_seconds = 1800
 
     container {
       name   = "web"
