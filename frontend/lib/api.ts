@@ -13,8 +13,13 @@ export interface ListReportsParams {
   focus_area?: FocusArea;
 }
 
+// In a deployment the API is private: the browser goes through this app's own
+// /api route, and server components call the API directly (MIRADOR_API_URL,
+// read at run time). Locally both reach the API on its own port.
 export const API_BASE =
-  process.env.NEXT_PUBLIC_MIRADOR_API_URL ?? "http://localhost:8000";
+  (typeof window === "undefined" ? process.env.MIRADOR_API_URL : undefined) ??
+  process.env.NEXT_PUBLIC_MIRADOR_API_URL ??
+  "http://localhost:8000";
 
 export class ApiError extends Error {
   constructor(

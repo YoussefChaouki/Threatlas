@@ -25,6 +25,7 @@ RUN uv sync --locked --no-dev --no-editable
 # folded into this image's own dependencies above instead.
 COPY mcp_servers/ ./mcp_servers/
 COPY scripts/ ./scripts/
+COPY db/ ./db/
 ENV MCP_SERVERS_DIR=/app/mcp_servers
 
 RUN useradd --create-home --uid 10001 app

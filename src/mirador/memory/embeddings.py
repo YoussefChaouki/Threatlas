@@ -14,6 +14,7 @@ from typing import Any
 
 import structlog
 
+from mirador.azure_identity import openai_client_args
 from mirador.exceptions import MemoryLayerError
 from mirador.settings import get_settings
 
@@ -42,7 +43,7 @@ def get_openai_embed_fn(client: Any | None = None) -> EmbedFn:
         if oai_client is None:
             from openai import AsyncOpenAI
 
-            oai_client = AsyncOpenAI(api_key=settings.openai_api_key.get_secret_value())
+            oai_client = AsyncOpenAI(**openai_client_args())
         try:
             response = await oai_client.embeddings.create(
                 model=settings.embedding_model,

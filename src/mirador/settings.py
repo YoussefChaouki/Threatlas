@@ -8,7 +8,12 @@ class Settings(BaseSettings):
     """Centralised configuration — never use os.environ directly."""
 
     # LLM providers
-    openai_api_key: SecretStr
+    openai_api_key: SecretStr | None = None
+    # Any OpenAI-compatible endpoint, e.g. https://<name>.openai.azure.com/openai/v1/
+    openai_base_url: str | None = None
+    # On Azure: replaces the Postgres password, and the OpenAI key when none is
+    # set, with short-lived tokens.
+    azure_managed_identity_client_id: str | None = None
     anthropic_api_key: SecretStr | None = None
 
     # Observability — credentials optional: when missing the
@@ -18,6 +23,7 @@ class Settings(BaseSettings):
     langfuse_host: str = "https://cloud.langfuse.com"
 
     # Infrastructure
+    # Empty disables Redis, which only the health check uses today.
     redis_url: str = "redis://localhost:6379"
     postgres_dsn: str = "postgresql+asyncpg://mirador:mirador@localhost:5432/mirador"
 

@@ -1,0 +1,90 @@
+# Every merge on main publishes both images to GitHub's registry. The deploy
+# job then runs only once the repository variable AZURE_DEPLOY_ENABLED is
+# "true", and waits for the approval required by the "production" environment.
+#
+# Rollback: run this workflow by hand with the commit SHA of an earlier image.
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Commit SHA of an image already published, to deploy or roll back to it
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/youssefchaouki/mirador-ai
+  TAG: ${{ inputs.image_tag || github.event.workflow_run.head_sha }}
+
+jobs:
+  publish:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: api, context: . }
+          - { name: web, context: frontend }
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Build and push
+        run: |
+          image="$IMAGE-${{ matrix.name }}:$TAG"
+          docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            -t "$image" "${{ matrix.context }}"
+          docker push "$image"
+
+  deploy:
+    needs: publish
+    if: >-
+      !cancelled() && vars.AZURE_DEPLOY_ENABLED == 'true' &&
+      (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      NAME: ${{ vars.AZURE_NAME }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the version
+        run: '[[ "$TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "Give a full commit SHA"; exit 1; }'
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Migrate the database
+        run: scripts/deploy/run_setup_job.sh "$RG" "caj-$NAME-setup" "$IMAGE-api:$TAG"
+      - name: Update the API
+        run: scripts/deploy/update_app.sh "$RG" "ca-$NAME-api" "$IMAGE-api:$TAG"
+      - name: Update the interface
+        run: scripts/deploy/update_app.sh "$RG" "ca-$NAME-web" "$IMAGE-web:$TAG"
+      - name: The public address asks for a Microsoft sign-in
+        run: |
+          host=$(az containerapp show -g "$RG" -n "ca-$NAME-web" --query properties.configuration.ingress.fqdn -o tsv)
+          location=$(curl -sS -o /dev/null -A "Mozilla/5.0" --retry 5 --retry-all-errors -w '%{redirect_url}' "https://$host/")
+          echo "Redirected to: ${location%%\?*}"
+          [[ "$location" == *login.microsoftonline.com* || "$location" == *login.windows.net* || "$location" == *"/.auth/login/aad"* ]]

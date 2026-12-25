@@ -140,6 +140,13 @@ Local development: `uv sync --extra dev` installs the locked versions, then
 pytest with a mocked LLM, and each MCP server's own tests). CI also builds the
 Docker image, boots the four MCP servers inside it and checks `/health`.
 
+## Deployment
+
+[`infra/`](infra/README.md) describes the Azure deployment in Terraform: Container
+Apps, managed PostgreSQL, Microsoft Foundry models and Microsoft sign-in, with
+managed identities instead of API keys. It is validated in CI and has not been
+applied to a subscription yet.
+
 ## Project structure
 
 ```
@@ -154,6 +161,7 @@ src/mirador/
 mcp_servers/         arxiv/ · nvd/ · atlas/ · code_analysis/   (standalone MCP processes)
 frontend/            Next.js 16 terminal UI
 tests/eval/          benchmark harness + baseline comparison
+infra/               Azure infrastructure (Terraform)
 docs/adr/            architecture decision records
 ```
 

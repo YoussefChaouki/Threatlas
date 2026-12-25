@@ -38,6 +38,7 @@ from uuid import uuid4
 import asyncpg
 import structlog
 
+from mirador.azure_identity import openai_client_args, postgres_connect_args
 from mirador.memory.postgres import to_asyncpg_dsn
 from mirador.owasp import OWASP_LLM_TOP10, OWASP_VERSION
 from mirador.settings import get_settings
@@ -134,7 +135,7 @@ async def compute_embeddings(
     texts: Sequence[str],
     *,
     model: str,
-    api_key: str,
+    client_args: dict[str, Any],
     batch_size: int = _EMBED_BATCH_SIZE,
 ) -> list[list[float]]:
     """Embed ``texts`` with the OpenAI embeddings endpoint in batches.
@@ -142,7 +143,7 @@ async def compute_embeddings(
     Args:
         texts: Documents to embed.
         model: Embedding model identifier (e.g. ``text-embedding-3-small``).
-        api_key: OpenAI API key.
+        client_args: Credentials for the OpenAI client.
         batch_size: Maximum number of texts per request.
 
     Returns:
@@ -150,7 +151,7 @@ async def compute_embeddings(
     """
     from openai import AsyncOpenAI
 
-    client = AsyncOpenAI(api_key=api_key)
+    client = AsyncOpenAI(**client_args)
     embeddings: list[list[float]] = []
     for batch in _chunked(texts, batch_size):
         response = await client.embeddings.create(model=model, input=list(batch))
@@ -243,11 +244,14 @@ async def main() -> None:
     embeddings = await compute_embeddings(
         [p.pattern_text for p in patterns],
         model=settings.embedding_model,
-        api_key=settings.openai_api_key.get_secret_value(),
+        client_args=openai_client_args(),
     )
 
     pool = await asyncpg.create_pool(
-        dsn=to_asyncpg_dsn(settings.postgres_dsn), min_size=1, max_size=4
+        dsn=to_asyncpg_dsn(settings.postgres_dsn),
+        min_size=1,
+        max_size=4,
+        **postgres_connect_args(),
     )
     try:
         inserted, refreshed = await upsert_patterns(pool, patterns, embeddings)
