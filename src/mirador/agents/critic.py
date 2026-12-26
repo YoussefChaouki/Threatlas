@@ -275,16 +275,23 @@ class CriticAgent(AgentBase):
     # ----- guardrails -------------------------------------------------------
 
     def _apply_guardrails(self, report: CriticReport, state: AgentState) -> CriticReport:
-        """Force APPROVE when the score crosses the threshold or we hit max_iterations."""
+        """Force APPROVE when searching further is pointless.
+
+        That is when coverage is sufficient, when it did not improve since the
+        previous pass, or when max_iterations is reached.
+        """
         max_iterations = get_settings().max_iterations
         iteration = state["iteration_count"]
-        force = report.overall_score >= _APPROVE_THRESHOLD or iteration >= max_iterations
+        previous = state["critic_report"]
+        stalled = previous is not None and report.overall_score <= previous.overall_score
+        force = report.overall_score >= _APPROVE_THRESHOLD or iteration >= max_iterations or stalled
         if force and report.recommendation == Recommendation.RE_RESEARCH:
             self._logger.warning(
                 "critic_force_approve",
                 score=report.overall_score,
                 iteration=iteration,
                 max_iterations=max_iterations,
+                stalled=stalled,
             )
             return report.model_copy(
                 update={

@@ -88,3 +88,33 @@ Réponse parsée sur le premier mot (`no` → skip + log `analyst_skipped_off_ta
 
 - ADR-0007 (calibration de sévérité) — sprint S8.T1.
 - S9.T1 (eval harness 20-target) — validera quantitativement le ≥ 9/10 sur paires off-topic curated.
+
+## Mise à jour du 2026-12-25 — notation par lots
+
+La première analyse réelle sur Azure (`gpt-oss-120b`) a duré 16 minutes pour 799 appels au modèle,
+dont 764 pour noter les documents un par un. Le Critic a aussi relancé deux tours sans faire
+progresser la couverture (0,44 aux trois tours).
+
+- Un document trouvé par plusieurs requêtes d'une même tâche n'est noté qu'une fois.
+- Les documents sont notés par lots de 15. Une réponse incomplète fait revenir à la notation un par un.
+- La boucle s'arrête dès que la couverture ne progresse plus.
+
+**Durée.** Même cible, une analyse de chaque côté : 16 min 05 s et 799 appels avant, 2 min 37 s et
+64 appels après. Couverture (0,44) et nombre de surfaces (6) identiques.
+
+**Qualité.** Les mêmes 100 documents, étiquetés à la main avant toute note (63 hors sujet, 23 utiles,
+14 incertains), ont été notés deux fois par chaque méthode, au seuil de 0,5 :
+
+| Méthode | Hors sujet gardés | Utiles écartés | Durée |
+|---|---|---|---|
+| Un par un | 2 puis 1 sur 63 | 8 puis 4 sur 23 | 61 s puis 121 s |
+| Lots de 15 | 1 puis 4 sur 63 | 8 puis 8 sur 23 | 10 s puis 14 s |
+
+L'écart est du même ordre que celui entre deux passages identiques, mais l'échantillon est trop
+petit pour exclure une légère perte. Faire recopier au modèle l'identifiant de chaque document, par
+lots de 8, a échoué sur 7 à 11 lots sur 15 : les documents restent donc numérotés. Le point faible
+commun aux deux méthodes est d'écarter 4 à 8 documents utiles sur 23, dont trois sur les modèles
+piégés.
+
+L'étape 2 du filtre (similarité avec la
+cible) n'est toujours pas activée dans le graphe : son seuil de 0,35 n'a jamais été validé.

@@ -669,3 +669,64 @@ async def test_short_summary_findings_are_filtered() -> None:
     sources = {f.source_type for f in out["findings"]}
     assert SourceType.ARXIV not in sources
     assert SourceType.ATLAS in sources
+
+
+class _BatchLLM:
+    """Rates every document 0.9, or replies with fixed text to batch prompts."""
+
+    def __init__(self, batch_reply: str | None = None) -> None:
+        self.prompts: list[str] = []
+        self._batch_reply = batch_reply
+
+    async def ainvoke(self, prompt: str, **_: Any) -> Any:
+        self.prompts.append(prompt)
+        if "JSON object" not in prompt:
+            text = "0.7"
+        elif self._batch_reply is not None:
+            text = self._batch_reply
+        else:
+            count = prompt.count("(arxiv)")
+            text = "Here: " + json.dumps({str(n): 0.9 for n in range(1, count + 1)})
+        return type("FakeResp", (), {"content": text})()
+
+
+def _arxiv_batch(task: ResearchTask, count: int) -> list[FindingResult]:
+    return [
+        FindingResult(
+            task_id=task.id,
+            source_type=SourceType.ARXIV,
+            title=f"Paper {n}",
+            summary="A summary that is long enough to satisfy the validator.",
+            relevance_score=0.0,
+            identifiers=[f"arxiv:{n}"],
+        )
+        for n in range(count)
+    ]
+
+
+async def test_findings_are_scored_in_batches_and_duplicates_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    llm = _BatchLLM()
+    monkeypatch.setattr(ResearcherAgent, "_get_llm", staticmethod(lambda: llm))
+    task = _make_task(FocusArea.INJECTION)
+    findings = _arxiv_batch(task, 20)
+
+    scored = await ResearcherAgent()._score_findings([task], findings + findings)
+
+    assert len(scored) == 20
+    assert {f.relevance_score for f in scored} == {0.9}
+    assert len(llm.prompts) == 2  # 20 documents, 15 per call
+
+
+@pytest.mark.parametrize("reply", ["no idea", '{"1": 0.9}', '{"1": 0.9, "2": "high"}'])
+async def test_an_incomplete_batch_reply_falls_back_to_single_scoring(
+    monkeypatch: pytest.MonkeyPatch, reply: str
+) -> None:
+    llm = _BatchLLM(batch_reply=reply)
+    monkeypatch.setattr(ResearcherAgent, "_get_llm", staticmethod(lambda: llm))
+    task = _make_task(FocusArea.INJECTION)
+
+    scored = await ResearcherAgent()._score_findings([task], _arxiv_batch(task, 2))
+
+    assert [f.relevance_score for f in scored] == [0.7, 0.7]

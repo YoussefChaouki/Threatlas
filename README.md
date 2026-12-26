@@ -102,8 +102,8 @@ defaulting to HIGH.
 
 - **Agents** (`src/mirador/agents/`) — five async LangGraph nodes sharing a
   typed `AgentState`; state is never mutated, every node returns a new dict.
-  The Critic→Researcher feedback loop is bounded by `max_iterations=3` with
-  a force-approve guardrail.
+  The Critic→Researcher feedback loop is bounded by `max_iterations=3` and
+  stops early when coverage no longer improves.
 - **Memory** (`src/mirador/memory/`) — three layers: Redis checkpointing
   (working), pgvector episodic store of past report summaries (the Planner
   retrieves similar architectures), and a read-only pgvector semantic library

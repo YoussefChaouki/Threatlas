@@ -255,7 +255,8 @@ async def test_two_iterations_then_approve() -> None:
     assert FocusArea.MODEL_EXTRACTION in surfaced_focus
 
 
-async def test_max_iterations_forced_termination() -> None:
+async def test_loop_stops_when_coverage_stalls() -> None:
+    """The fake analyst never covers more, so a third pass would be wasted."""
     llm = _CriticAwareLLM([Recommendation.RE_RESEARCH] * 4)
     mcp = _FakeMCPClient()
     pipeline = _build_pipeline(llm, mcp)
@@ -264,12 +265,10 @@ async def test_max_iterations_forced_termination() -> None:
 
     report = final["threat_report"]
     assert isinstance(report, ThreatReport)
-    assert final["iteration_count"] == 3
-    assert report.iteration_count == 3
-    assert llm.critic_eval_calls == 3, "loop must terminate after max_iterations"
-    assert len(llm._recs) == 1, "4th recommendation must remain unconsumed"
-    # Guardrail forces APPROVE at iteration_count == max_iterations even though
-    # the queued recommendation was RE_RESEARCH.
+    assert final["iteration_count"] == 2
+    assert report.iteration_count == 2
+    assert llm.critic_eval_calls == 2
+    # Guardrail forces APPROVE even though the queued recommendation was RE_RESEARCH.
     assert report.critic_report.recommendation == Recommendation.APPROVE
 
 

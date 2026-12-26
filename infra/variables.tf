@@ -32,7 +32,7 @@ variable "chat_model" {
   default = {
     name     = "gpt-oss-120b"
     format   = "OpenAI-OSS"
-    version  = "4"
+    version  = "1"
     capacity = 250
   }
 }
